@@ -382,7 +382,7 @@ async function syncDrive(){
     if(H.drv!==v)return;
     v.msg=[!list.length?'Klasörde resim yok.':'',fail?`${fail} resim inemedi, "Yenile"ye bas.`:'',bad.length?`Açılamayan dosya: ${bad.join(', ')}. JPG ya da PNG olarak kaydet.`:''].filter(Boolean).join(' ');
   }catch(e){
-    v.msg=e.status===404?'Klasöre ulaşılamadı. Drive\'da paylaşımı "bağlantıya sahip olan herkes görüntüleyebilir" yap.':e.status==='tur'?'Bu link bir klasöre ait değil.':e.status===403?'Drive isteği reddetti. Biraz sonra "Yenile"ye bas.':'Drive\'a bağlanılamadı, daha önce inen resimler kullanılıyor.';
+    v.msg=e.status===404?`Klasör bulunamadı. Link eksik kopyalanmış ya da klasörün paylaşımı kapalı olabilir. "Bağlantıyı kaldır"a basıp Drive'daki klasör linkini yeniden yapıştır. (Kullanılan kimlik: ${v.id})`:e.status==='tur'?'Bu link bir klasöre ait değil.':e.status===403?'Drive isteği reddetti. Biraz sonra "Yenile"ye bas.':'Drive\'a bağlanılamadı, daha önce inen resimler kullanılıyor.';
   }finally{v.busy=false;lobbyCtl()}
 }
 const lobbyCtl=()=>{if(H.phase==='lobby'&&!['sCustom','sDrive'].includes(document.activeElement?.id))renderCtl()};
