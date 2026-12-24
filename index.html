@@ -79,6 +79,10 @@ aside h3{font-size:22px}
 .note{color:var(--acc);font-weight:700}
 details{background:var(--bg2);border-radius:14px;padding:10px 14px}
 details summary{cursor:pointer;font-weight:700}
+#sDet[open]{position:fixed;z-index:20;top:4vh;bottom:4vh;left:50%;transform:translateX(-50%);width:min(92vw,940px);overflow:auto;padding:0 22px 22px;border:2px solid var(--line);box-shadow:0 0 0 200vmax #000b}
+#sDet[open]>summary{position:sticky;top:0;z-index:2;display:flex;align-items:center;margin:0 -22px;padding:12px 22px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:20px;list-style:none}
+#sDet[open]>summary::-webkit-details-marker{display:none}
+#sDet[open]>summary::after{content:"✕ Kapat";margin-left:auto;background:var(--acc);color:#fff;border-radius:12px;padding:8px 18px;font-weight:800}
 .sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .sets label{display:grid;gap:4px;font-size:15px;color:var(--mute)}
 .sets .full{grid-column:1/-1}
@@ -165,6 +169,19 @@ details summary{cursor:pointer;font-weight:700}
 .opt .num{width:38px;height:38px;font-size:22px}
 .opt.sel{border-color:var(--gold)}
 .score{font-size:20px}
+/* kamera ve önizleme: poz + görüntü + düğmeler kaydırmadan tek ekranda */
+#player.fit{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding:8px 14px calc(12px + env(safe-area-inset-bottom));gap:8px}
+#player.fit .ps:not(.hide){flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#player.fit .ptop .big{font-size:22px}#player.fit .ptimer{font-size:28px;line-height:1.1}
+#player.fit .pref{flex:none;gap:2px}#player.fit .pref .mute{font-size:14px;line-height:1.2}
+#player.fit .pimg{height:27vh;height:27dvh;width:100%}#player.fit .pemo{font-size:min(88px,14vh)}
+#player.fit .prompt{font-size:clamp(24px,7.5vw,38px)}
+#player.fit .camwrap,#player.fit .shot{flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto;align-self:stretch;background:#0005}
+#player.fit .camwrap video{position:absolute;inset:0;object-fit:contain}
+#player.fit .shot{object-fit:contain}
+#player.fit .row{flex:none}#player.fit .row button{padding:12px 8px}
+.filebtn,.nocam .camwrap,.nocam .row{display:none!important}
+.nocam .filebtn{display:grid!important}
 .score b{color:var(--gold);font-family:"Baloo 2";font-size:30px}
 </style>
 <section id="player" class="view hide">
@@ -283,8 +300,11 @@ const DEMO=!!window.POZ_DEMO;
 const H={drv:{id:'',name:'',msg:'',busy:false,at:0},dir:null,dirOk:false,dirBad:[],syncing:false,code:'',token:'',restored:false,idTry:0,noSave:DEMO,note:'',peer:null,players:new Map(),phase:'lobby',prompt:null,pub:null,deadline:0,photos:{},thumbs:{},votes:{},order:[],used:new Set(),round:0,last:null,busy:false,msg:'',lastLeft:null,images:[],setOpen:false,collages:[],collageNow:null};
 const SET=Object.assign({pose:30,vote:25,custom:'',onlyCustom:false,mText:true,mEmoji:true,mImg:true},store.get('pozSet',{}));
 
+const closeSet=()=>{const d=$('sDet');if(d&&d.open)d.open=false};
 async function startHost(){
   show('host');unlockAudio();
+  addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
+  document.addEventListener('mousedown',e=>{const d=$('sDet');if(d&&d.open&&!d.contains(e.target))closeSet()});
   if(!DEMO){
     if(!await hostLock()){H.noSave=true;H.note='Ana ekran başka bir sekmede de açık. Burası ayrı bir oda olarak açıldı.'}
     restoreGame();
@@ -701,7 +721,7 @@ function renderHostMain(){
   }
 }
 function renderCtl(){
-  const c=$('hCtl');
+  const c=$('hCtl'),setTop=$('sDet')?.scrollTop||0;
   const fs='<span class="sp"></span><button class="ghost" id="cFull">Tam ekran</button>';
   if(H.phase==='lobby'){
     c.innerHTML=`<button id="cStart">${H.round?'Yeni tur':'Turu başlat'}</button>
@@ -718,6 +738,7 @@ function renderCtl(){
       <label>Oylama süresi<select id="sVote">${[15,25,40,60].map(v=>`<option value="${v}" ${v==SET.vote?'selected':''}>${v} sn</option>`).join('')}</select></label>
       <label class="full">Kendi pozların (her satıra bir tane)<textarea id="sCustom" rows="4">${esc(SET.custom)}</textarea></label>
       <label class="full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sOnly" style="width:auto" ${SET.onlyCustom?'checked':''}> Sadece benim pozlarımı kullan</label>
+      <button class="full" id="sDone">Tamam</button>
     </div></details>${H.round||H.players.size?'<button class="ghost" id="cReset">Yeni oyun (puanları sıfırla)</button>':''}${fs}`;
     if($('cReset'))$('cReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){newGame();return}b.dataset.ok=1;b.textContent='Emin misin? Puanlar ve kolajlar silinir';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Yeni oyun (puanları sıfırla)'}},4000)};
     $('cStart').onclick=()=>startPose();
@@ -732,7 +753,7 @@ function renderCtl(){
     $('sCustom').oninput=e=>{SET.custom=e.target.value;saveSet()};
     $('sOnly').onchange=e=>{SET.onlyCustom=e.target.checked;saveSet()};
     for(const k of ['mText','mEmoji','mImg'])$(k).onchange=e=>{SET[k]=e.target.checked;saveSet()};
-    $('sDet').ontoggle=e=>{H.setOpen=e.target.open};
+    $('sDet').ontoggle=e=>{H.setOpen=e.target.open};$('sDet').scrollTop=setTop;$('sDone').onclick=closeSet;
     $('sImg').onchange=e=>{addImages([...e.target.files]);e.target.value=''};
     document.querySelector('.imgs').onclick=e=>{const b=e.target.closest('button.ith');if(!b)return;const id=b.dataset.id;H.images=H.images.filter(i=>i.id!==id);DB.del(id);renderCtl()};
   }else if(H.phase==='pose'){
@@ -761,7 +782,7 @@ let pid=store.get('pozId',null);
 if(!pid){pid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set('pozId',pid)}
 const P={code:'',id:pid,name:store.get('pozName',''),peer:null,conn:null,s:null,deadline:0,stream:null,facing:'user',shot:null,prompt:'',forceCam:false,sending:false,sel:null,joined:false,retry:null,lock:null,fails:0};
 
-function pScreen(name){for(const el of document.querySelectorAll('#player .ps'))el.classList.toggle('hide',el.id!=='ps-'+name);if(name!=='cam')camOff()}
+function pScreen(name){for(const el of document.querySelectorAll('#player .ps'))el.classList.toggle('hide',el.id!=='ps-'+name);$('player').classList.toggle('fit',name==='cam'||name==='preview');if(name!=='cam')camOff()}
 function pStatus(t){const e=$('pStatus');e.textContent=t||'';e.classList.toggle('hide',!t)}
 async function wake(){try{P.lock=await navigator.wakeLock?.request('screen')}catch(e){}}
 
@@ -882,9 +903,10 @@ async function camOn(){
   try{
     P.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:P.facing,width:{ideal:1280},height:{ideal:1280}},audio:false});
     const v=$('pVideo');v.srcObject=P.stream;v.classList.toggle('mirror',P.facing==='user');
-    await v.play().catch(()=>{});$('pCamErr').classList.add('hide');
-  }catch(e){P.stream=null;$('pCamErr').classList.remove('hide')}
+    await v.play().catch(()=>{});camErr(false);
+  }catch(e){P.stream=null;camErr(true)}
 }
+function camErr(on){$('pCamErr').classList.toggle('hide',!on);$('ps-cam').classList.toggle('nocam',on)}
 function camOff(){if(P.stream){P.stream.getTracks().forEach(t=>t.stop());P.stream=null}}
 function toJpeg(src,w,h,mirror){
   const k=Math.min(1,960/Math.max(w,h)),c=document.createElement('canvas');
