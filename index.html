@@ -40,8 +40,9 @@ input,textarea,select{font:inherit;font-size:18px;padding:12px 14px;border-radiu
 <section id="landing" class="view hide">
   <div class="lcard">
     <h1 class="logo">Poz <span>Ver!</span></h1>
-    <p>Ekranda bir poz çıkıyor. Herkes telefonuyla kendi pozunu çekip gönderiyor, sonra en iyisine oy veriliyor.</p>
+    <p>Bir poz çıkıyor. Herkes telefonuyla kendi pozunu çekip gönderiyor, sonra en iyisine oy veriliyor.</p>
     <button id="goHost">Ana ekran olarak aç (PC / TV)</button>
+    <button id="goAdmin" class="ghost">Ekran yok: telefondan oda kur</button>
     <p class="mute">ya da odaya katıl:</p>
     <div class="lrow"><input id="joinCode" maxlength="4" placeholder="KOD" autocomplete="off"><button id="goJoin">Katıl</button></div>
   </div>
@@ -169,6 +170,26 @@ details summary{cursor:pointer;font-weight:700}
 .opt .num{width:38px;height:38px;font-size:22px}
 .opt.sel{border-color:var(--gold)}
 .score{font-size:20px}
+/* puan tablosu ve oda sahibinin düğmeleri */
+.board{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.board li{display:flex;gap:10px;align-items:center;background:var(--bg2);border-radius:12px;padding:8px 14px;font-weight:700}
+.board li.me{box-shadow:inset 0 0 0 2px var(--gold)}.board li.off{opacity:.4}
+.board .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .v{color:var(--mute);font-size:15px}.board .sc{font-family:"Baloo 2";font-size:22px;color:var(--gold)}
+.prog{color:var(--gold)}
+#aLobby{display:grid;gap:10px;justify-items:center;text-align:center}
+#aLobby .qr{width:min(200px,48vw);border-radius:16px;padding:8px}
+#aLobby .kod{font-family:"Baloo 2";font-weight:800;font-size:40px;line-height:1;letter-spacing:.12em;color:var(--gold)}
+#aLobby p{margin:0}
+#aCtl{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding:10px 0;background:var(--bg);border-top:1px solid var(--line)}
+#aCtl[data-ph=lobby],#aCtl[data-ph=result]{position:sticky;bottom:0}
+#aCtl>button{flex:1 1 40%;padding:10px 8px}#aCtl>details{flex:1 1 40%;padding:9px 12px;text-align:center;font-size:15px}#aCtl>details[open]{padding:0 14px 18px;text-align:left}#aCtl>details:not([open])>summary{list-style:none}
+#aCtl:has(details[open]){z-index:30}#aCtl #sDet[open]{width:96vw;top:2vh;bottom:2vh}#aCtl #sDet[open]>summary{margin:0 -14px;padding:10px 14px}
+#aCtl #cStart,#aCtl #cNext{flex-basis:100%;order:-1}
+#aCtl .hctl{gap:8px}
+#player.fit #aCtl{flex:none;padding:0;border:0}#player.fit #aCtl>button{min-height:40px;padding:6px;font-size:15px}
+#ps-vote #pVote{position:sticky;bottom:8px;z-index:2}#pVote:disabled{opacity:1;background:#7a4a55;color:#ffffffb0}
+@media (max-width:600px){.sets{grid-template-columns:minmax(0,1fr)}}
 /* kamera ve önizleme: poz + görüntü + düğmeler kaydırmadan tek ekranda */
 #player.fit{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding:8px 14px calc(12px + env(safe-area-inset-bottom));gap:8px}
 #player.fit .ps:not(.hide){flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
@@ -189,7 +210,8 @@ details summary{cursor:pointer;font-weight:700}
   <div id="pStatus" class="pstatus hide"></div>
 
   <div id="ps-join" class="ps">
-    <h2>Odaya katıl: <span id="pCodeShow" style="color:var(--gold)"></span></h2>
+    <h2 id="pJoinT">Odaya katıl: <span id="pCodeShow" style="color:var(--gold)"></span></h2>
+    <p id="pJoinA" class="mute hide">Odayı sen yöneteceksin ve sen de oynayacaksın. Oyun senin telefonunda çalışır: oyun sürerken başka uygulamaya geçme, ekranı kilitleme.</p>
     <label for="pName" class="mute">Adın</label>
     <input id="pName" maxlength="18" autocomplete="nickname" placeholder="Örn. Burak">
     <button id="pJoin">Katıl</button>
@@ -197,7 +219,9 @@ details summary{cursor:pointer;font-weight:700}
 
   <div id="ps-wait" class="ps">
     <h2 id="pWaitMsg">Bağlanıyor…</h2>
-    <p class="mute">Tur başlayınca poz burada çıkacak ve kamera açılacak.</p>
+    <p class="mute" id="pWaitHint">Tur başlayınca poz burada çıkacak ve kamera açılacak.</p>
+    <div id="aLobby" class="hide"></div>
+    <ol id="pBoard1" class="board"></ol>
     <p class="score" id="pScore"></p>
   </div>
 
@@ -217,7 +241,7 @@ details summary{cursor:pointer;font-weight:700}
 
   <div id="ps-sent" class="ps">
     <h2 id="pSentTitle">Gönderildi</h2>
-    <p class="mute">Herkesin pozu gelince oylama başlayacak.</p>
+    <p class="mute">Herkesin pozu gelince oylama başlayacak. <b class="prog"></b></p>
     <img id="pSentImg" class="shot" alt="Gönderdiğin poz">
     <button id="pChange" class="ghost">Değiştir</button>
   </div>
@@ -232,7 +256,7 @@ details summary{cursor:pointer;font-weight:700}
 
   <div id="ps-voted" class="ps">
     <h2>Oyun gitti</h2>
-    <p class="mute">Herkes oy verince sonuç ana ekranda.</p>
+    <p class="mute">Herkes oy verince sonuç çıkacak. <b class="prog"></b></p>
   </div>
 
   <div id="ps-result" class="ps">
@@ -243,8 +267,11 @@ details summary{cursor:pointer;font-weight:700}
     <p class="mute" id="pColWait">Tur kolajı hazırlanıyor…</p>
     <p class="score" id="pResMine"></p>
     <p class="score" id="pResScore"></p>
-    <p class="mute">Sıradaki tur ana ekrandan başlatılacak.</p>
+    <h3>Puan tablosu</h3>
+    <ol id="pBoard2" class="board"></ol>
+    <p class="mute" id="pNextInfo">Sıradaki turu odayı kuran başlatacak.</p>
   </div>
+  <div id="aCtl" class="hide"></div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -297,12 +324,13 @@ const fanfare=()=>[523,659,784,1046].forEach((f,i)=>beep(f,.22,i*.13));
    ANA EKRAN (HOST)
    ========================================================= */
 const DEMO=!!window.POZ_DEMO;
+let ADMIN=false; /* ekransız oyun: ana ekran mantığı bu telefonda çalışır, telefon arayüzü gösterilir */
 const H={drv:{id:'',name:'',msg:'',busy:false,at:0},dir:null,dirOk:false,dirBad:[],syncing:false,code:'',token:'',restored:false,idTry:0,noSave:DEMO,note:'',peer:null,players:new Map(),phase:'lobby',prompt:null,pub:null,deadline:0,photos:{},thumbs:{},votes:{},order:[],used:new Set(),round:0,last:null,busy:false,msg:'',lastLeft:null,images:[],setOpen:false,collages:[],collageNow:null};
 const SET=Object.assign({pose:30,vote:25,custom:'',onlyCustom:false,mText:true,mEmoji:true,mImg:true},store.get('pozSet',{}));
 
 const closeSet=()=>{const d=$('sDet');if(d&&d.open)d.open=false};
 async function startHost(){
-  show('host');unlockAudio();
+  if(!ADMIN)show('host');unlockAudio();
   addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
   document.addEventListener('mousedown',e=>{const d=$('sDet');if(d&&d.open&&!d.contains(e.target))closeSet()});
   if(!DEMO){
@@ -317,9 +345,7 @@ async function startHost(){
   if(H.restored)H.collages=[...(await DB.all('kolaj')).filter(c=>c.round<=H.round&&!H.collages.some(x=>x.round===c.round)),...H.collages];
   else if(!H.noSave)DB.clear('kolaj');
   if(!DEMO){
-    const h=location.hash.includes('klasor=')?driveId(location.hash):'',d=store.get('pozDrive',null);
-    if(h){history.replaceState(null,'',location.pathname+location.search);if(d?.id!==h)dropImages(i=>i.startsWith('d:'))} /* adres TV'de görünmesin */
-    if(h||d?.id){H.drv.id=h||d.id;H.drv.name=h&&h!==d?.id?'':d?.name||'';store.set('pozDrive',{id:H.drv.id,name:H.drv.name})}
+    const d=store.get('pozDrive',null);if(d?.id){H.drv.id=d.id;H.drv.name=d.name||''}
     addEventListener('focus',()=>{if(Date.now()-H.drv.at>30000)syncDrive()});
   }
   if(!DEMO&&window.showDirectoryPicker&&!H.drv.id){
@@ -491,7 +517,7 @@ function openHostPeer(){
   p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1000)});
   p.on('connection',conn=>{
     conn.on('data',d=>onHostData(conn,d));
-    conn.on('close',()=>{for(const pl of H.players.values())if(pl.conn===conn)pl.conn=null;renderPlayers();maybeAdvance()});
+    conn.on('close',()=>{for(const pl of H.players.values())if(pl.conn===conn)pl.conn=null;if(H.phase==='lobby')broadcast();renderPlayers();if(ADMIN)renderHostMain();maybeAdvance()});
     conn.on('error',()=>{});
   });
 }
@@ -500,12 +526,15 @@ function send(pl,m){if(pl.conn&&pl.conn.open)try{pl.conn.send(m)}catch(e){}}
 function broadcast(){for(const pl of H.players.values())send(pl,stateFor(pl))}
 function stateFor(pl){
   const s={t:'state',phase:H.phase,name:pl.name,score:pl.score,left:H.deadline?Math.max(0,Math.round((H.deadline-Date.now())/1000)):0,round:H.round};
-  if(H.phase==='pose'||H.phase==='vote')s.prompt=H.pub;
+  if(H.phase==='pose'||H.phase==='vote'){s.prompt=H.pub;Object.assign(s,progress())}
+  else s.board=[...H.players.values()].sort((a,b)=>b.score-a.score).map(p=>({name:p.name,score:p.score,on:!!(p.conn&&p.conn.open),me:p.id===pl.id,v:H.phase==='result'&&H.last?H.last.tally[p.id]??null:null}));
   if(H.phase==='pose')s.sent=!!H.photos[pl.id];
   if(H.phase==='vote'){s.options=H.order.map((id,i)=>({id,n:i+1})).filter(o=>o.id!==pl.id).map(o=>({...o,img:H.thumbs[o.id]}));s.voted=H.votes[pl.id]||null}
   if(H.phase==='result'&&H.last){s.winners=H.last.winners.map(id=>H.players.get(id)?.name||'?');s.myVotes=H.last.tally[pl.id]??null;s.top=H.last.top}
   return s;
 }
+function progress(){const got=H.phase==='pose'?H.photos:H.votes,n=Object.keys(got).length;return {n,of:Math.max(n,online().length)}}
+function sendProgress(){const m={t:'prog',...progress()};for(const pl of H.players.values())send(pl,m)}
 function onHostData(conn,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='join'){
@@ -516,7 +545,7 @@ function onHostData(conn,d){
     pl.name=name;
     if(pl.conn&&pl.conn!==conn)try{pl.conn.close()}catch(e){}
     pl.conn=conn;conn.pid=id;
-    send(pl,stateFor(pl));if(H.phase==='result'&&H.collageNow)send(pl,{t:'collage',img:H.collageNow,round:H.round});
+    if(H.phase==='lobby')broadcast();else send(pl,stateFor(pl));if(H.phase==='result'&&H.collageNow)send(pl,{t:'collage',img:H.collageNow,round:H.round});
     saveGame();renderPlayers();renderHostMain();return;
   }
   const pl=H.players.get(conn.pid);if(!pl||pl.conn!==conn)return;
@@ -524,11 +553,11 @@ function onHostData(conn,d){
     const first=!H.photos[pl.id];
     H.photos[pl.id]=d.img;send(pl,{t:'got'});
     if(first)beep(1200,.05,0,.2);
-    renderPlayers();renderHostMain();maybeAdvance();
+    sendProgress();renderPlayers();renderHostMain();maybeAdvance();
   }
   if(d.t==='vote'&&H.phase==='vote'){
     const tgt=String(d.target);
-    if(tgt!==pl.id&&H.photos[tgt]){H.votes[pl.id]=tgt;send(pl,{t:'voted'});renderPlayers();maybeAdvance()}
+    if(tgt!==pl.id&&H.photos[tgt]){H.votes[pl.id]=tgt;send(pl,{t:'voted'});sendProgress();renderPlayers();maybeAdvance()}
   }
 }
 function maybeAdvance(){
@@ -686,6 +715,7 @@ function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q
 
 function renderHost(){$('hCode').textContent=H.code||'····';$('qrMini').innerHTML=H.phase==='lobby'?'':qrSvg(joinUrl());$('qrMini').classList.toggle('hide',H.phase==='lobby');renderPlayers();renderHostMain();renderCtl()}
 function renderPlayers(){
+  if(ADMIN)return;
   let list=[...H.players.values()];
   if(H.phase==='lobby'||H.phase==='result')list.sort((a,b)=>b.score-a.score);
   $('hPlayers').innerHTML=list.map(p=>{
@@ -696,7 +726,15 @@ function renderPlayers(){
     return `<li class="${on?'':'off'}"><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="st">${st}</span><span class="sc">${p.score}</span></li>`;
   }).join('')||'<li class="mute">Henüz kimse yok</li>';
 }
+function renderAdmin(){
+  const e=$('aLobby'),lob=H.phase==='lobby';e.classList.toggle('hide',!lob);if(!lob)return;
+  const on=online().length;
+  e.innerHTML=`${H.code?`<div class="qr">${qrSvg(joinUrl())}</div><div class="kod">${esc(H.code)}</div>`:''}<button class="ghost" id="aShare">Davet linki gönder</button>
+    ${[H.note,H.msg].filter(Boolean).map(t=>`<p class="note">${esc(t)}</p>`).join('')}<p class="mute">${on<2?'Diğerleri QR\'ı okutsun ya da linkten girsin. En az 2 kişi lazım.':on+' kişi hazır'}</p>`;
+  $('aShare').onclick=async()=>{const url=joinUrl();try{if(navigator.share)await navigator.share({title:'Poz Ver!',text:'Poz Ver! odasına katıl:',url});else{await navigator.clipboard.writeText(url);$('aShare').textContent='Link kopyalandı'}}catch(x){}};
+}
 function renderHostMain(){
+  if(ADMIN){renderAdmin();return}
   const m=$('hMain');const on=online().length;
   if(H.phase==='lobby'){
     m.innerHTML=`<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div>
@@ -721,8 +759,10 @@ function renderHostMain(){
   }
 }
 function renderCtl(){
-  const c=$('hCtl'),setTop=$('sDet')?.scrollTop||0;
-  const fs='<span class="sp"></span><button class="ghost" id="cFull">Tam ekran</button>';
+  const c=$(ADMIN?'aCtl':'hCtl'),setTop=$('sDet')?.scrollTop||0;
+  c.dataset.ph=H.phase;
+  const resetT=ADMIN?'Yeni oyun':'Yeni oyun (puanları sıfırla)';
+  const fs=ADMIN?'':'<span class="sp"></span><button class="ghost" id="cFull">Tam ekran</button>';
   if(H.phase==='lobby'){
     c.innerHTML=`<button id="cStart">${H.round?'Yeni tur':'Turu başlat'}</button>
     <details id="sDet" ${H.setOpen?'open':''}><summary>Ayarlar · ${H.images.length} resim</summary><div class="sets">
@@ -739,14 +779,14 @@ function renderCtl(){
       <label class="full">Kendi pozların (her satıra bir tane)<textarea id="sCustom" rows="4">${esc(SET.custom)}</textarea></label>
       <label class="full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sOnly" style="width:auto" ${SET.onlyCustom?'checked':''}> Sadece benim pozlarımı kullan</label>
       <button class="full" id="sDone">Tamam</button>
-    </div></details>${H.round||H.players.size?'<button class="ghost" id="cReset">Yeni oyun (puanları sıfırla)</button>':''}${fs}`;
-    if($('cReset'))$('cReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){newGame();return}b.dataset.ok=1;b.textContent='Emin misin? Puanlar ve kolajlar silinir';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Yeni oyun (puanları sıfırla)'}},4000)};
+    </div></details>${H.round||H.players.size?`<button class="ghost" id="cReset">${resetT}</button>`:''}${fs}`;
+    if($('cReset'))$('cReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){newGame();return}b.dataset.ok=1;b.textContent=ADMIN?'Puanlar silinsin mi?':'Emin misin? Puanlar ve kolajlar silinir';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=resetT}},4000)};
     $('cStart').onclick=()=>startPose();
     if($('cDir'))$('cDir').onclick=pickFolder;
     if($('cDrive')){$('cDrive').onclick=()=>connectDrive($('sDrive').value);$('sDrive').onkeydown=e=>{if(e.key==='Enter')$('cDrive').click()}}
     if($('cDrvNew')){
       $('cDrvNew').onclick=syncDrive;$('cDrvOff').onclick=dropDrive;
-      $('cDrvUrl').onclick=async()=>{const u=location.origin+location.pathname+'?ekran#klasor='+H.drv.id;try{await navigator.clipboard.writeText(u);$('drvMsg').textContent='Kopyalandı. Bu adresi kendine sakla, hangi bilgisayarda açarsan resimler gelir.'}catch(e){$('drvMsg').textContent=u}};
+      $('cDrvUrl').onclick=async()=>{const u=location.origin+location.pathname+'#klasor='+H.drv.id;try{await navigator.clipboard.writeText(u);$('drvMsg').textContent='Kopyalandı. Bu adresi kendine sakla, hangi bilgisayarda açarsan resimler gelir.'}catch(e){$('drvMsg').textContent=u}};
     }
     $('sPose').onchange=e=>{SET.pose=+e.target.value;saveSet()};
     $('sVote').onchange=e=>{SET.vote=+e.target.value;saveSet()};
@@ -757,21 +797,21 @@ function renderCtl(){
     $('sImg').onchange=e=>{addImages([...e.target.files]);e.target.value=''};
     document.querySelector('.imgs').onclick=e=>{const b=e.target.closest('button.ith');if(!b)return;const id=b.dataset.id;H.images=H.images.filter(i=>i.id!==id);DB.del(id);renderCtl()};
   }else if(H.phase==='pose'){
-    c.innerHTML=`<button class="ghost" id="cSkip">Başka poz</button><button id="cEnd">Süreyi bitir, oylamaya geç</button>${fs}`;
+    c.innerHTML=`<button class="ghost" id="cSkip">Başka poz</button><button id="cEnd" ${ADMIN?'class="ghost"':''}>${ADMIN?'Süreyi bitir':'Süreyi bitir, oylamaya geç'}</button>${fs}`;
     $('cSkip').onclick=()=>startPose(false);
     $('cEnd').onclick=()=>startVote();
   }else if(H.phase==='vote'){
-    c.innerHTML=`<button id="cEnd">Oylamayı bitir</button>${fs}`;
+    c.innerHTML=`<button id="cEnd" ${ADMIN?'class="ghost"':''}>Oylamayı bitir</button>${fs}`;
     $('cEnd').onclick=finishVote;
   }else{
-    c.innerHTML=`<button id="cNext">Sonraki tur</button><button class="ghost" id="cSave" ${H.collageNow?'':'disabled'}>${H.collageNow?'Tur kolajını indir':'Kolaj hazırlanıyor…'}</button>${H.collages.length>1?`<button class="ghost" id="cZip">Tüm kolajlar (${H.collages.length})</button>`:''}<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
+    c.innerHTML=`<button id="cNext">Sonraki tur</button>${ADMIN?'':`<button class="ghost" id="cSave" ${H.collageNow?'':'disabled'}>${H.collageNow?'Tur kolajını indir':'Kolaj hazırlanıyor…'}</button>`}${H.collages.length>1?`<button class="ghost" id="cZip">Tüm kolajlar (${H.collages.length})</button>`:''}<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
     $('cNext').onclick=()=>startPose();
     $('cLobby').onclick=()=>{H.phase='lobby';H.msg='';broadcast();renderHost()};
-    $('cSave').onclick=()=>{if(H.collageNow)dl(H.collageNow,`poz-ver-tur${H.round}.jpg`)};
+    if($('cSave'))$('cSave').onclick=()=>{if(H.collageNow)dl(H.collageNow,`poz-ver-tur${H.round}.jpg`)};
     if($('cZip'))$('cZip').onclick=zipAll;
   }
   if(H.phase==='lobby'&&H.collages.length){c.insertAdjacentHTML('afterbegin',`<button class="ghost" id="cZip2">Tüm kolajlar (${H.collages.length})</button>`);$('cZip2').onclick=zipAll}
-  $('cFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+  if($('cFull'))$('cFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
 }
 function saveSet(){store.set('pozSet',SET)}
 
@@ -786,14 +826,42 @@ function pScreen(name){for(const el of document.querySelectorAll('#player .ps'))
 function pStatus(t){const e=$('pStatus');e.textContent=t||'';e.classList.toggle('hide',!t)}
 async function wake(){try{P.lock=await navigator.wakeLock?.request('screen')}catch(e){}}
 
+/* oda sahibi: kendi oyuncu arayüzü ana ekran mantığına ağ yerine doğrudan bağlanır */
+function startAdmin(){
+  ADMIN=true;history.replaceState(null,'',location.pathname+'?admin');
+  startPlayer('');$('pJoinT').textContent='Oda kur';$('pJoinA').classList.remove('hide');$('pJoin').textContent='Odayı kur';
+  $('pNextInfo').classList.add('hide');$('pWaitHint').classList.add('hide');
+  const g=store.get('pozOyun',null);
+  if(P.name&&g&&g.players?.some(p=>p.id===P.id)&&Date.now()-g.ts<SAVE_MS)$('pJoin').click(); /* sayfa yenilendi: oyuna dön */
+}
+async function adminJoin(){
+  await startHost();
+  const hc={open:true,close(){this.open=false},send(m){setTimeout(()=>onPlayerData(m),0)}};
+  P.conn={open:true,close(){},send(m){setTimeout(()=>onHostData(hc,m),0)}};
+  $('aCtl').classList.remove('hide');renderHost();
+  P.conn.send({t:'join',id:P.id,name:P.name});
+  /* telefon arka plandayken oyun donar; dönünce süreyi o kadar uzat ki tur yarıda kesilmesin */
+  let gone=0;
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible'){gone=Date.now();return}
+    const ms=gone?Date.now()-gone:0;gone=0;
+    try{if(H.peer&&H.peer.disconnected&&!H.peer.destroyed)H.peer.reconnect()}catch(e){}
+    if(ms>2000&&H.deadline){H.deadline+=ms;broadcast()}
+  });
+}
+function board(el,list){
+  $(el).innerHTML=(list||[]).map(p=>`<li class="${p.me?'me ':''}${p.on?'':'off'}"><span class="nm">${esc(p.name)}</span>${p.v==null?'':`<span class="v">${+p.v} oy</span>`}<span class="sc">${+p.score}</span></li>`).join('');
+}
+function showProg(){const s=P.s,t=s&&s.of?`${s.n} / ${s.of}`:'';for(const e of document.querySelectorAll('.prog'))e.textContent=t}
 function startPlayer(code){
   P.code=code;show('player');$('pCodeShow').textContent=code;$('pName').value=P.name;pScreen('join');
   setInterval(()=>{const t=$('pTimer');if(!P.deadline){t.textContent='';return}t.textContent=Math.max(0,Math.ceil((P.deadline-Date.now())/1000))},250);
 }
 $('pJoin').onclick=()=>{
+  if(ADMIN&&P.joined)return;
   const n=$('pName').value.trim();if(!n){$('pName').focus();return}
   P.name=n.slice(0,18);store.set('pozName',P.name);P.joined=true;
-  wake();pScreen('wait');$('pWaitMsg').textContent='Bağlanıyor…';connectPlayer();
+  wake();pScreen('wait');$('pWaitMsg').textContent=ADMIN?'Oda kuruluyor…':'Bağlanıyor…';if(ADMIN)adminJoin();else connectPlayer();
 };
 $('pName').onkeydown=e=>{if(e.key==='Enter')$('pJoin').click()};
 
@@ -849,6 +917,7 @@ function onPlayerData(d){
     if(d.phase==='pose'){P.collage=null;if(P.sending&&P.shot)sendShot()} /* gönderirken kopmuştu: yeniden gönder */
     renderPlayer();
   }else if(d.t==='got'){if(P.s){P.s.sent=true;P.sending=false;P.forceCam=false}renderPlayer()}
+  else if(d.t==='prog'){if(P.s){P.s.n=+d.n;P.s.of=+d.of;showProg()}}
   else if(d.t==='voted'){if(P.s)P.s.voted=P.sel;renderPlayer()}
   else if(d.t==='collage'&&safeImg(d.img)){P.collage=d.img;P.colRound=d.round;renderPlayer()}
 }
@@ -861,8 +930,8 @@ function refP(p){
 function renderPlayer(){
   const s=P.s;if(!s)return;
   const r=refP(s.prompt);for(const id of ['pRef','pRef2','pRef3'])if($(id).dataset.k!==(s.prompt?.key||'')){$(id).innerHTML=r;$(id).dataset.k=s.prompt?.key||''}
-  const sc=`Puanın: <b>${s.score}</b>`;
-  if(s.phase==='lobby'){pScreen('wait');$('pWaitMsg').textContent=`Hazırsın, ${s.name}!`;$('pScore').innerHTML=sc;return}
+  const sc=`Puanın: <b>${+s.score}</b>`;showProg();
+  if(s.phase==='lobby'){pScreen('wait');$('pWaitMsg').textContent=`Hazırsın, ${s.name}!`;$('pScore').innerHTML=s.board?'':sc;board('pBoard1',s.board);return}
   if(s.phase==='pose'){
     if(P.shot&&(!s.sent||P.forceCam)){pScreen('preview');$('pShot').src=P.shot;$('pSend').disabled=P.sending;$('pSend').textContent=P.sending?'Gönderiliyor…':'Gönder';return}
     if(s.sent&&!P.forceCam){pScreen('sent');$('pSentTitle').textContent='Gönderildi';$('pSentImg').src=P.shot||'';$('pSentImg').classList.toggle('hide',!P.shot);return}
@@ -880,7 +949,7 @@ function renderPlayer(){
     const w=s.winners||[];
     $('pResTitle').textContent=w.length?(w.length>1?'Berabere: ':'Kazanan: ')+w.join(', '):'Kimse oy almadı';
     $('pResMine').innerHTML=s.myVotes==null?'Bu tur fotoğraf göndermedin.':`Bu tur <b>${s.myVotes}</b> oy aldın.`;
-    $('pResScore').innerHTML=sc;
+    $('pResScore').innerHTML=s.board?'':sc;board('pBoard2',s.board);
     const has=!!P.collage&&P.colRound===s.round;
     if(has&&$('pCol').src!==P.collage)$('pCol').src=P.collage;
     $('pCol').classList.toggle('hide',!has);$('pColSave').classList.toggle('hide',!has);$('pColHint').classList.toggle('hide',!has);$('pColWait').classList.toggle('hide',has);
@@ -941,11 +1010,17 @@ $('pChange').onclick=()=>{P.shot=null;P.forceCam=true;renderPlayer()};
 
 /* ---------- başlangıç ---------- */
 $('goHost').onclick=startHost;
+$('goAdmin').onclick=startAdmin;
 $('goJoin').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))startPlayer(c)};
 $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('goJoin').click()};
+if(location.hash.includes('klasor=')){ /* özel adres: Drive klasörünü hatırla, adres çubuğundan sil */
+  const id=driveId(location.hash);if(id&&store.get('pozDrive',null)?.id!==id)store.set('pozDrive',{id});
+  history.replaceState(null,'',location.pathname+location.search);
+}
 const oda=(params.get('oda')||'').toUpperCase();
 if(/^[A-Z]{4}$/.test(oda))startPlayer(oda);
-else if(params.has('ekran'))startHost();
+else if(params.has('admin'))startAdmin();
+else if(params.has('ekran')&&innerWidth>=700)startHost(); /* telefonda açılırsa seçim sayfası gelsin */
 else show('landing');
 if(typeof Peer==='undefined')document.body.insertAdjacentHTML('afterbegin','<p class="pstatus">Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.</p>');
 }
