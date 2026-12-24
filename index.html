@@ -347,6 +347,15 @@ async function dget(path){
   const r=await fetch(DAPI+path+(path.includes('?')?'&':'?')+'key='+DKEY,{signal:AbortSignal.timeout(30000)});
   if(!r.ok)throw Object.assign(new Error('drive'),{status:r.status});return r;
 }
+/* Google, anahtarla art arda dosya indirmeyi (alt=media) 'otomatik istek' sayıp 403 veriyor; Drive'ın küçük kopyası buna takılmaz.
+   alt=media yalnızca küçük kopyası henüz oluşmamış yeni dosyalar için yedek. */
+async function driveBlob(f){
+  if(f.thumbnailLink)for(let i=0;i<2;i++)try{
+    const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s'+MAXPX),{signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer'});
+    if(r.ok)return await r.blob();
+  }catch(e){}
+  return (await dget('/'+f.id+'?alt=media')).blob();
+}
 async function connectDrive(text){
   const id=driveId(text);H.setOpen=true;
   if(!id){H.drv.msg='Bu bir Drive klasör linkine benzemiyor.';renderCtl();return}
@@ -364,7 +373,7 @@ async function syncDrive(){
     v.name=inf.name;store.set('pozDrive',{id:v.id,name:v.name});
     const list=[];let pt='';
     do{
-      const j=await (await dget('?q='+encodeURIComponent(`'${v.id}' in parents and trashed=false and mimeType contains 'image/'`)+'&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(id,name,md5Checksum)')+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
+      const j=await (await dget('?q='+encodeURIComponent(`'${v.id}' in parents and trashed=false and mimeType contains 'image/'`)+'&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(id,name,md5Checksum,thumbnailLink)')+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
       list.push(...(j.files||[]));pt=j.nextPageToken||'';
     }while(pt);
     if(H.drv!==v)return;
@@ -373,7 +382,7 @@ async function syncDrive(){
     const have=new Set(H.images.map(i=>i.id)),todo=[...want].filter(([id])=>!have.has(id)),bad=[];let fail=0,done=0;
     const worker=async()=>{for(let t;t=todo.shift();){
       const [id,f]=t;let b;
-      try{b=await (await dget('/'+f.id+'?alt=media')).blob()}catch(e){fail++;continue}
+      try{b=await driveBlob(f)}catch(e){if(!f.again){f.again=1;await new Promise(r=>setTimeout(r,2500));todo.push(t)}else fail++;continue}
       if(H.drv!==v)return;
       try{const o={id,name:f.name,src:await kucult(b)};if(H.drv!==v)return;H.images.push(o);DB.put(o)}catch(e){bad.push(f.name)}
       v.msg=`Drive'dan iniyor: ${++done}`;const m=$('drvMsg');if(m)m.textContent=v.msg;
