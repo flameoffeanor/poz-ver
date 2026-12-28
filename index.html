@@ -666,7 +666,7 @@ function finishVote(){
   if(imgOver())H.last.bitti=birinci();
   H.phase='result';H.deadline=0;saveGame();
   broadcast();renderHost();fanfare();
-  turKaydet().then(()=>{if(H.phase==='result'&&H.last?.bitti)sonHazirla()});
+  H.kayit=turKaydet().catch(()=>{});H.kayit.then(()=>{if(H.phase==='result'&&H.last?.bitti)sonHazirla()});
 }
 function birinci(){
   const pl=[...H.players.values()],mx=Math.max(0,...pl.map(p=>p.score));
@@ -719,7 +719,10 @@ async function sonGonder(son){
   son.yolda=false;son.gitti=true;
 }
 function renderSon(){if(H.phase==='final'||H.phase==='result'){renderCtl();if(H.phase==='final')renderHostMain()}}
-function oyunuBitir(){H.phase='final';H.deadline=0;H.msg='';H.note='';if(H.son?.hata)sonSil();broadcast();renderHost();if(H.son?.kucuk)sonGonder(H.son);else sonHazirla()}
+function oyunuBitir(){H.phase='final';H.deadline=0;H.msg='';H.note='';if(H.son?.hata)sonSil();broadcast();renderHost();
+  /* son tur henüz kaydediliyorsa bekle, görselde eksik kalmasın */
+  Promise.resolve(H.kayit).then(()=>{if(H.phase!=='final')return;if(H.son?.kucuk)sonGonder(H.son);else sonHazirla()});
+}
 async function buyukGorsel(alan){
   try{await Promise.all([document.fonts.load('800 60px "Baloo 2"','Pozşğİ'),document.fonts.load('800 60px Nunito','ozşğİ')])}catch(e){}
   const BG='#24102b',KUTU='#3a1b45',ALTIN='#ffd166',KREM='#fff6ec',SOLUK='#cdb6d3';
@@ -878,10 +881,10 @@ function renderCtl(){
     const son=H.phase==='final',bit=H.last?.bitti;
     c.innerHTML=(son?(ADMIN?'':`<button id="cInd" ${H.son?.url?'':'disabled'}>${H.son?.url?'Görseli indir':H.son?.hata?'Görsel hazırlanamadı':'Görsel hazırlanıyor…'}</button>`)+'<button class="ghost" id="cNext">Devam et</button>'
       :bit?'<button id="cFin">Toplu görseli göster</button><button class="ghost" id="cNext">Devam et</button>'
-      :`<button id="cNext">Sonraki tur · fotoğraf ${H.imgN}/${imgMax()}</button>`)+`<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
+      :`<button id="cNext">Sonraki tur · fotoğraf ${H.imgN}/${imgMax()}</button><button class="ghost" id="cBit">Oyunu bitir</button>`)+`<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
     if(ADMIN&&bit&&!son)$('cFin').remove(); /* yöneten telefonda görsel zaten sonuç ekranında */
     $('cNext').onclick=()=>startPose();
-    if($('cFin'))$('cFin').onclick=oyunuBitir;
+    for(const b of ['cFin','cBit'])if($(b))$(b).onclick=oyunuBitir;
     if($('cInd'))$('cInd').onclick=()=>{if(H.son?.url)dl(H.son.url,'poz-ver.jpg')};
     $('cLobby').onclick=()=>{H.phase='lobby';H.msg='';broadcast();renderHost()};
   }
