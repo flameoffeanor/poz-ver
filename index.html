@@ -283,8 +283,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PREFIX='tgpoz-';
-/* PeerJS'in hazır TURN sunucuları artık yok (Aralık 2026, DNS kaydı boş). Uzaktan katılım bazı ağlarda ancak TURN ile olur;
-   hesap açılınca buraya eklenir: {urls:'turn:...',username:'...',credential:'...'} */
+/* Asıl yol oda sunucusu (Cloudflare, C:\Claude\Apps\oda-sunucu). PeerJS yalnızca ona ulaşılamazsa yedek; TURN yok. */
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const COLORS=['#ff5a4e','#ffd166','#4fd1a5','#5ab0ff','#c77dff','#ff8fc7','#a3e635','#ff9f43','#2dd4bf','#f472b6','#94a3b8','#fb7185'];
 /* Hepsi oturarak, selfie ile: surat + tek el */
@@ -324,6 +323,27 @@ const fanfare=()=>[523,659,784,1046].forEach((f,i)=>beep(f,.22,i*.13));
    ANA EKRAN (HOST)
    ========================================================= */
 const DEMO=!!window.POZ_DEMO;
+const ODA=window.POZ_ODA??(DEMO?'':/(^|\.)localhost$/.test(location.hostname)?'ws://127.0.0.1:8796':'wss://oda.oda-sunucu.workers.dev');
+/* Oda sunucusuna tek hat. 20 sn'de bir yoklar; cevap gecikirse yavas(true), hiç gelmezse kapatır. */
+function hatAc(kod,rol,o){
+  let bitti=false,bek=0,sinir=45000,son=Date.now(),yavas=false;
+  const w=new WebSocket(`${ODA}/poz/${kod}/${rol}`);
+  const bit=()=>{if(bitti)return;bitti=true;clearInterval(t);document.removeEventListener('visibilitychange',gor);try{w.close()}catch(e){}o.kapandi()};
+  const vur=ms=>{if(w.readyState!==1)return;bek=son=Date.now();sinir=ms;w.send('ping')};
+  const t=setInterval(()=>{
+    const n=Date.now();
+    if(w.readyState===0){if(n-son>10000)bit();return}
+    if(w.readyState>1){bit();return}
+    if(bek){if(n-bek>sinir)bit();else if(!yavas&&n-bek>4000){yavas=true;o.yavas?.(true)}}
+    else if(n-son>20000)vur(45000);
+  },1000);
+  const gor=()=>{if(document.visibilityState==='visible')vur(8000)}; /* telefon uyanınca hat ölmüş olabilir */
+  document.addEventListener('visibilitychange',gor);
+  w.onopen=()=>{son=Date.now();o.acildi?.()};
+  w.onmessage=e=>{if(bitti)return;bek=0;if(yavas){yavas=false;o.yavas?.(false)}if(e.data!=='pong')try{o.geldi(e.data)}catch(x){console.error(x)}};
+  w.onclose=bit;w.onerror=()=>{};
+  return {yaz(m){if(w.readyState===1)w.send(m)},kapat:bit};
+}
 let ADMIN=false; /* ekransız oyun: ana ekran mantığı bu telefonda çalışır, telefon arayüzü gösterilir */
 const H={drv:{id:'',name:'',msg:'',busy:false,at:0},dir:null,dirOk:false,dirBad:[],syncing:false,code:'',token:'',restored:false,idTry:0,noSave:DEMO,note:'',peer:null,players:new Map(),phase:'lobby',prompt:null,pub:null,deadline:0,photos:{},thumbs:{},votes:{},order:[],used:new Set(),round:0,last:null,busy:false,msg:'',lastLeft:null,images:[],setOpen:false,collages:[],collageNow:null};
 const SET=Object.assign({pose:30,vote:25,custom:'',onlyCustom:false,mText:true,mEmoji:true,mImg:true},store.get('pozSet',{}));
@@ -339,7 +359,7 @@ async function startHost(){
     addEventListener('pagehide',()=>{try{H.peer.destroy()}catch(e){}});
     addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   }
-  openHostPeer();renderHost();
+  openHostPeer();hostHatti();renderHost();
   setInterval(hostTick,200);
   await DB.open();H.images=await DB.all();
   if(H.restored)H.collages=[...(await DB.all('kolaj')).filter(c=>c.round<=H.round&&!H.collages.some(x=>x.round===c.round)),...H.collages];
@@ -507,29 +527,70 @@ function openHostPeer(){
   p.on('error',e=>{
     if(e.type==='unavailable-id'){
       p.destroy();
-      if(H.restored&&H.idTry++<15){H.msg='Eski oda geri alınıyor…';renderHostMain();setTimeout(openHostPeer,2000);return}
+      if((ODA||H.restored)&&H.idTry++<15){if(H.restored&&!H.odaOk){H.msg='Eski oda geri alınıyor…';renderHostMain()}setTimeout(()=>{if(H.peer===p)openHostPeer()},2000);return}
+      if(H.odaOk)return; /* oda sunucusu yeterli, yedek yol olmadan devam */
       if(H.restored)H.note='Eski oda kodu geri alınamadı. Puanlar duruyor ama herkes yeni QR kodu okutmalı.';
-      H.code='';openHostPeer();renderHost();return;
+      H.code='';openHostPeer();H.hat?.kapat();renderHost();return;
     }
     if(e.type==='webrtc')return; /* tek telefonun sorunu, o yeniden dener */
+    if(H.odaOk)return;
     H.msg='Bağlantı sorunu: '+e.type;renderHostMain();
   });
   p.on('disconnected',()=>{if(!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1000)});
   p.on('connection',conn=>{
     conn.on('data',d=>onHostData(conn,d));
-    conn.on('close',()=>{for(const pl of H.players.values())if(pl.conn===conn)pl.conn=null;if(H.phase==='lobby')broadcast();renderPlayers();if(ADMIN)renderHostMain();maybeAdvance()});
+    conn.on('close',()=>hostGone(conn));
     conn.on('error',()=>{});
   });
 }
+function hostGone(...cs){
+  for(const pl of H.players.values())if(cs.includes(pl.conn)){pl.conn=null;pl.gitti=Date.now()}
+  if(H.phase==='lobby')broadcast();renderPlayers();if(ADMIN)renderHostMain();maybeAdvance();setTimeout(maybeAdvance,KOPMA_MS+100);
+}
+/* oda sunucusu: her oyuncu için PeerJS bağlantısına benzeyen bir nesne üretir, oyunun geri kalanı farkı bilmez */
+function hostHatti(){
+  if(!ODA)return;
+  const kod=H.code,conns=new Map();let dolu=false,hazir=false;
+  const hat=H.hat=hatAc(kod,'kuran',{
+    acildi(){hat.yaz('!'+JSON.stringify({k:'kuran',anahtar:H.token}))},
+    geldi(m){
+      if(m[0]!=='!'){const i=m.indexOf('|'),c=conns.get(+m.slice(0,i));if(c)onHostData(c,JSON.parse(m.slice(i+1)));return}
+      const d=JSON.parse(m.slice(1));
+      if(d.k==='hazir'){hazir=H.odaOk=true;H.odaTry=0;H.msg='';setTimeout(()=>{if(H.odaOk&&H.hat===hat){H.kopuk=0;maybeAdvance()}},H.kopuk?3000:0);renderHost()}
+      else if(d.k==='gir')conns.set(d.c,{open:true,hat,c:d.c,send(o){hat.yaz(d.c+'|'+JSON.stringify(o))},close(){if(!this.open)return;this.open=false;conns.delete(d.c);hat.yaz(`!{"k":"at","c":${d.c}}`)}});
+      else if(d.k==='cik'){const c=conns.get(d.c);if(c){c.open=false;conns.delete(d.c);hostGone(c)}}
+      else if(d.k==='dolu')dolu=true;
+    },
+    kapandi(){
+      if(hazir){H.odaOk=false;H.kopuk=Date.now();H.msg='İnternet koptu, yeniden bağlanıyor…'}
+      const cs=[...conns.values()];for(const c of cs)c.open=false;conns.clear();if(cs.length)hostGone(...cs);if(hazir)renderHostMain();
+      if(dolu){ /* kod başka bir grupta: yeni kod al */
+        if(H.restored)H.note='Eski oda kodu geri alınamadı. Puanlar duruyor ama herkes yeni QR kodu okutmalı.';
+        H.code='';try{H.peer.destroy()}catch(e){}openHostPeer();renderHost();
+      }
+      setTimeout(hostHatti,H.code!==kod?0:Math.min(1000*2**(H.odaTry=(H.odaTry||0)+1),20000)/2);
+    }
+  });
+}
+/* aynı mesajı herkese: oda sunucusuna tek kopya gider, o çoğaltır (kuranın yükleme hızı uzaktan oyunda darboğaz) */
+function sendAll(m){
+  const by=new Map();
+  for(const pl of H.players.values()){const c=pl.conn;if(!c||!c.open)continue;if(c.hat){if(!by.has(c.hat))by.set(c.hat,[]);by.get(c.hat).push(c.c)}else send(pl,m)}
+  if(by.size){const j=JSON.stringify(m);for(const [h,ids] of by)h.yaz(ids.join(',')+'|'+j)}
+}
+/* resimler durumdan ayrı ve bir kez gider; telefon anahtarıyla eşler */
+const roundImgs=()=>H.phase==='pose'||H.phase==='vote'?{...(H.pub?.img?{['p:'+H.pub.key]:H.pub.img}:{}),...(H.phase==='vote'?H.thumbs:{})}:{};
+const KOPMA_MS=10000; /* kısa kopan oyuncu bu kadar beklenir */
+const away=p=>!(p.conn&&p.conn.open)&&Date.now()-(p.gitti||0)<KOPMA_MS;
 const online=()=>[...H.players.values()].filter(p=>p.conn&&p.conn.open);
 function send(pl,m){if(pl.conn&&pl.conn.open)try{pl.conn.send(m)}catch(e){}}
 function broadcast(){for(const pl of H.players.values())send(pl,stateFor(pl))}
 function stateFor(pl){
   const s={t:'state',phase:H.phase,name:pl.name,score:pl.score,left:H.deadline?Math.max(0,Math.round((H.deadline-Date.now())/1000)):0,round:H.round};
-  if(H.phase==='pose'||H.phase==='vote'){s.prompt=H.pub;Object.assign(s,progress())}
+  if(H.phase==='pose'||H.phase==='vote'){s.prompt={...H.pub,img:null};Object.assign(s,progress())}
   else s.board=[...H.players.values()].sort((a,b)=>b.score-a.score).map(p=>({name:p.name,score:p.score,on:!!(p.conn&&p.conn.open),me:p.id===pl.id,v:H.phase==='result'&&H.last?H.last.tally[p.id]??null:null}));
   if(H.phase==='pose')s.sent=!!H.photos[pl.id];
-  if(H.phase==='vote'){s.options=H.order.map((id,i)=>({id,n:i+1})).filter(o=>o.id!==pl.id).map(o=>({...o,img:H.thumbs[o.id]}));s.voted=H.votes[pl.id]||null}
+  if(H.phase==='vote'){s.options=H.order.map((id,i)=>({id,n:i+1})).filter(o=>o.id!==pl.id);s.voted=H.votes[pl.id]||null}
   if(H.phase==='result'&&H.last){s.winners=H.last.winners.map(id=>H.players.get(id)?.name||'?');s.myVotes=H.last.tally[pl.id]??null;s.top=H.last.top}
   return s;
 }
@@ -545,10 +606,12 @@ function onHostData(conn,d){
     pl.name=name;
     if(pl.conn&&pl.conn!==conn)try{pl.conn.close()}catch(e){}
     pl.conn=conn;conn.pid=id;
+    const im=roundImgs();if(Object.keys(im).length)send(pl,{t:'resim',m:im});
     if(H.phase==='lobby')broadcast();else send(pl,stateFor(pl));if(H.phase==='result'&&H.collageNow)send(pl,{t:'collage',img:H.collageNow,round:H.round});
     saveGame();renderPlayers();renderHostMain();return;
   }
   const pl=H.players.get(conn.pid);if(!pl||pl.conn!==conn)return;
+  if(d.t==='yukluyor'&&H.phase==='pose')pl.yuk=true;
   if(d.t==='photo'&&H.phase==='pose'&&safeImg(d.img)){
     const first=!H.photos[pl.id];
     H.photos[pl.id]=d.img;send(pl,{t:'got'});
@@ -561,8 +624,9 @@ function onHostData(conn,d){
   }
 }
 function maybeAdvance(){
-  const on=online();if(!on.length)return;
-  if(H.phase==='pose'&&on.every(p=>H.photos[p.id]))setTimeout(()=>{if(H.phase==='pose'&&online().every(p=>H.photos[p.id]))startVote()},1200);
+  if(H.kopuk||!online().length)return;
+  const on=[...H.players.values()].filter(p=>p.conn&&p.conn.open||away(p));
+  if(H.phase==='pose'&&on.every(p=>H.photos[p.id]))setTimeout(()=>{if(H.phase==='pose'&&!H.kopuk&&online().every(p=>H.photos[p.id]))startVote()},1200);
   if(H.phase==='vote'){
     const voters=on.filter(p=>H.order.some(id=>id!==p.id));
     if(voters.length&&voters.every(p=>H.votes[p.id]))setTimeout(()=>{if(H.phase==='vote')finishVote()},800);
@@ -588,7 +652,8 @@ async function startPose(newRound=true){
   H.pub={type:p.type,text:p.text||'',key:p.key,img:p.type==='img'?await thumb(p.src,520):null};
   if(newRound)H.round++;
   H.phase='pose';H.prompt=p;H.photos={};H.votes={};H.thumbs={};H.order=[];H.msg='';H.note='';
-  H.deadline=Date.now()+SET.pose*1000;H.busy=false;saveGame();
+  H.deadline=Date.now()+SET.pose*1000;H.busy=false;for(const p of H.players.values())p.yuk=false;saveGame();
+  if(H.pub.img)sendAll({t:'resim',m:roundImgs()});
   broadcast();renderHost();beep(440,.15);beep(660,.2,.15);
 }
 const KICK={text:'Pozu ver!',emoji:'Bu emojiyi taklit et!',img:'Bunu taklit et!'};
@@ -602,6 +667,7 @@ async function startVote(){
   H.order=shuffle(ids);H.thumbs={};
   for(const id of ids)H.thumbs[id]=await thumb(H.photos[id]);
   H.phase='vote';H.deadline=Date.now()+SET.vote*1000;H.busy=false;
+  sendAll({t:'resim',m:H.thumbs});
   broadcast();renderHost();beep(660,.15);beep(880,.2,.15);
 }
 function finishVote(){
@@ -619,7 +685,7 @@ function finishVote(){
     if(!img)return;
     H.collages=H.collages.filter(c=>c.round!==r);H.collages.push({round:r,img});if(!H.noSave)DB.put({round:r,img},'kolaj');
     if(H.phase!=='result'||H.round!==r)return;
-    H.collageNow=img;for(const pl of H.players.values())send(pl,{t:'collage',img,round:r});
+    H.collageNow=img;sendAll({t:'collage',img,round:r});
     renderCtl();
   }).catch(()=>{});
 }
@@ -708,7 +774,12 @@ function hostTick(){
   const left=Math.ceil((H.deadline-Date.now())/1000);
   t.textContent=Math.max(0,left);t.classList.toggle('low',left<=5);
   if(left!==H.lastLeft){H.lastLeft=left;if(left<=3&&left>0)beep(700,.1)}
-  if(left<=0){H.deadline=0;if(H.phase==='pose')startVote();else if(H.phase==='vote')finishVote()}
+  if(left<=0){
+    /* süre doldu ama fotoğrafı yolda olan ya da hattı yeni kopan var: kısa süre bekle */
+    const gec=Date.now()-H.deadline;
+    if(H.kopuk&&gec<30000)return;
+    if(H.phase==='pose'&&gec<15000&&[...H.players.values()].some(p=>p.yuk&&!H.photos[p.id]&&(p.conn&&p.conn.open||away(p))))return;
+    H.deadline=0;if(H.phase==='pose')startVote();else if(H.phase==='vote')finishVote()}
 }
 const joinUrl=()=>location.origin+location.pathname+'?oda='+H.code;
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag(8,2)}catch(e){return ''}}
@@ -865,12 +936,37 @@ $('pJoin').onclick=()=>{
 };
 $('pName').onkeydown=e=>{if(e.key==='Enter')$('pJoin').click()};
 
+function openOda(){
+  if(P.peer){try{P.peer.destroy()}catch(e){}P.peer=null}
+  let girdi=false,neden='',bekle=0;
+  const c=P.conn={open:false,send(o){hat.yaz(JSON.stringify(o))},close(){this.open=false;hat.kapat()}};
+  const hat=hatAc(P.code,'oyuncu',{
+    geldi(m){
+      if(P.conn!==c)return;
+      if(m[0]!=='!'){onPlayerData(JSON.parse(m));return}
+      const d=JSON.parse(m.slice(1));
+      if(d.k==='kuran'){
+        clearTimeout(bekle);c.open=!!d.v;
+        if(d.v){girdi=true;P.fails=0;pStatus('');c.send({t:'join',id:P.id,name:P.name})}
+        else{girdi=false;pStatus('Odayı kuran cihazın bağlantısı koptu. Dönünce oyun kendiliğinden devam edecek.');bekle=setTimeout(()=>{neden='Odayı kuran cihaz hâlâ yok, beklemeye devam ediyorum…';hat.kapat()},15000)}
+      }else if(d.k==='yok')neden='Oda bulunamadı. Oda açık mı, kod doğru mu? Tekrar deniyorum…';
+      else if(d.k==='kalabalik')neden='Oda dolu (en çok 40 kişi).';
+    },
+    yavas(v){if(P.conn===c&&c.open)pStatus(v?(P.sending?'Bağlantın yavaş, fotoğrafın yükleniyor…':'Bağlantın yavaş, biraz bekle…'):'')},
+    kapandi(){
+      clearTimeout(bekle);c.open=false;if(P.conn!==c)return;P.conn=null;
+      if(girdi){pStatus('Bağlantı koptu, yeniden bağlanıyor…');scheduleRetry()}else connFailed(null,neden);
+    }
+  });
+}
 function connectPlayer(){
+  if(ODA&&P.yol!=='peer'){openOda();return}
   if(P.peer&&!P.peer.destroyed&&P.peer.open){openConn();return}
   if(P.peer&&!P.peer.destroyed)return;
   const p=new Peer({debug:0,config:ICE});P.peer=p;
-  p.on('open',openConn);
+  p.on('open',()=>{if(P.peer===p)openConn()});
   p.on('error',e=>{
+    if(P.peer!==p)return;
     if(e.type==='webrtc'&&P.conn)return; /* geçici aday hatası; kurulamazsa 20 sn sonra openTimer yakalar */
     if(P.conn&&P.conn.open)return; /* oyun bağlantısı sağlam, yalnızca eşleştirme sunucusu koptu */
     connFailed(P.conn,e.type==='peer-unavailable'?'Oda bulunamadı. Ana ekran açık mı, kod doğru mu? Tekrar deniyorum…':'');
@@ -880,7 +976,7 @@ function connectPlayer(){
 /* bağlantı hiç kurulamadıysa da (uzaktan katılım, kısıtlı ağ) takılı kalma: haber ver, yeniden dene */
 function connFailed(c,msg){
   if(c){if(P.conn!==c)return;clearTimeout(c.openTimer);P.conn=null;try{c.close()}catch(e){}}
-  P.fails++;
+  P.fails++;if(ODA)P.yol=P.yol==='peer'?'oda':'peer'; /* bir oda sunucusu, bir yedek yol */
   pStatus(msg||(P.fails<3?'Bağlantı kurulamadı, tekrar deniyorum…':'Hâlâ bağlanamadım, denemeye devam ediyorum. Wi-Fi ile mobil veri arasında geçiş yapmayı dene.'));
   scheduleRetry();
 }
@@ -897,10 +993,10 @@ function openConn(){
 function scheduleRetry(){
   clearTimeout(P.retry);
   P.retry=setTimeout(()=>{
-    if(P.conn&&P.conn.open)return;
+    if(P.conn&&(P.conn.open||!P.conn.peer))return;
     if(P.peer&&(P.peer.destroyed||P.peer.disconnected||!P.peer.open)){try{P.peer.destroy()}catch(e){}P.peer=null}
     connectPlayer();
-  },2500);
+  },Math.min(2500*1.4**Math.max(0,P.fails-3),20000));
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!P.joined)return;
@@ -910,7 +1006,12 @@ document.addEventListener('visibilitychange',()=>{
 function onPlayerData(d){
   if(!d||typeof d!=='object')return;
   pStatus('');
+  if(d.t==='resim'){P.imgs=Object.assign(P.imgs||{},d.m);return}
   if(d.t==='state'){
+    const im=P.imgs||{};
+    if(d.prompt&&im['p:'+d.prompt.key])d.prompt.img=im['p:'+d.prompt.key];
+    if(d.options)for(const o of d.options)o.img=im[o.id];
+    if(d.phase==='lobby'||d.phase==='result')P.imgs={};
     const prev=P.s;P.s=d;P.deadline=d.left?Date.now()+d.left*1000:0;
     if(d.phase!=='pose'||!prev||prev.phase!=='pose'||prev.prompt?.key!==d.prompt?.key||prev.round!==d.round){P.shot=null;P.forceCam=false;P.sending=false}
     if(d.phase==='vote'&&(!prev||prev.phase!=='vote'))P.sel=null;
@@ -1000,7 +1101,7 @@ $('pFile').onchange=async e=>{
   if(P.shot){P.forceCam=true;renderPlayer()}
 };
 $('pRetake').onclick=()=>{P.shot=null;P.forceCam=true;renderPlayer()};
-function sendShot(){if(P.conn&&P.conn.open)try{P.conn.send({t:'photo',img:P.shot})}catch(e){}}
+function sendShot(){if(P.conn&&P.conn.open)try{P.conn.send({t:'yukluyor'});P.conn.send({t:'photo',img:P.shot})}catch(e){}}
 $('pSend').onclick=()=>{
   if(!P.shot)return;
   if(!(P.conn&&P.conn.open)){P.sending=true;renderPlayer();pStatus('Bağlantı yok. Bağlanınca fotoğrafın kendiliğinden gidecek.');if(!P.conn)scheduleRetry();return}
