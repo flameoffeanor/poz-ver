@@ -40,7 +40,7 @@ input,textarea,select{font:inherit;font-size:18px;padding:12px 14px;border-radiu
 <section id="landing" class="view hide">
   <div class="lcard">
     <h1 class="logo">Poz <span>Ver!</span></h1>
-    <p>Bir poz çıkıyor. Herkes telefonuyla kendi pozunu çekip gönderiyor, sonra en iyisine oy veriliyor.</p>
+    <p>Bir fotoğraf çıkıyor. Herkes telefonuyla taklidini çekip gönderiyor, sonra en iyisine oy veriliyor.</p>
     <button id="goHost">Ana ekran olarak aç (PC / TV)</button>
     <button id="goAdmin" class="ghost">Ekran yok: telefondan oda kur</button>
     <p class="mute">ya da odaya katıl:</p>
@@ -89,7 +89,6 @@ details summary{cursor:pointer;font-weight:700}
 .sets .full{grid-column:1/-1}
 .pose{display:grid;place-content:center;text-align:center;gap:18px;padding:20px}
 .kicker{font-size:24px;color:var(--mute);font-weight:800}
-.prompt{font-size:clamp(48px,7vw,110px);color:var(--ink);text-wrap:balance}
 .pcount{font-size:28px;font-weight:800;color:var(--gold)}
 .vgrid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:14px;align-content:center}
 .vgrid figure,.res figure{margin:0;position:relative;display:grid;justify-items:center;gap:6px}
@@ -106,22 +105,14 @@ details summary{cursor:pointer;font-weight:700}
 .rest figcaption{font-weight:700}
 .empty{display:grid;place-content:center;text-align:center;font-size:28px}
 .pose{justify-items:center;grid-template-columns:100%}
-.emo{font-size:min(42vh,30vw);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .refimg{height:calc(100dvh - 330px);width:min(100%,calc((100dvh - 330px)*1.4));object-fit:contain;background:#0005;border-radius:22px;border:6px solid var(--gold)}
-.ref img,.refcard{border:4px dashed var(--gold)}
-.refcard{width:100%;height:var(--ih,22vh);display:grid;place-items:center;text-align:center;padding:12px;border-radius:14px;font-family:"Baloo 2";font-weight:800;font-size:clamp(20px,2.4vw,40px);line-height:1.1;background:#0003}
-.refcard.emo-s{font-size:min(16vh,9vw);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
-.rest .refcard{height:22vh;padding-top:36px;font-size:clamp(15px,1.5vw,28px)}
-.rest .refcard.emo-s{font-size:min(13vh,8vw)}
+.ref img{border:4px dashed var(--gold)}
 .num.tag{width:auto;height:auto;padding:2px 12px;border-radius:999px;font-size:18px}
 .foto{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute)}
 .foto button{min-height:44px;padding:8px 14px}.foto .on{background:var(--gold);color:#2a1330;border-color:var(--gold)}
 .foto input{width:104px;min-height:44px;padding:8px 10px;text-align:center}.foto input.on{outline:2px solid var(--gold)}
 #aCtl .foto{flex:1 1 100%;order:-2;flex-wrap:nowrap;font-size:15px}#aCtl .foto button{flex:1 1 auto;white-space:nowrap;padding:8px 10px}#aCtl .foto input{flex:0 0 92px;width:92px;font-size:16px}
 .bitti{text-align:center;font-family:"Baloo 2";font-weight:800;font-size:clamp(20px,2.4vw,34px);color:var(--gold);margin:0 0 8px}
-.modes{display:flex;gap:16px;flex-wrap:wrap}
-.modes label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:16px}
-.modes input{width:auto}
 .upl input{font-size:15px}
 .imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:150px;overflow:auto}
 .ith{position:relative;padding:0;min-height:0;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#0003}
@@ -155,12 +146,10 @@ details summary{cursor:pointer;font-weight:700}
 .pstatus{background:var(--acc);border-radius:12px;padding:10px 14px;font-weight:700}
 .ps{display:grid;gap:12px}
 .ps h2{font-size:30px}
-.ps .prompt{font-size:clamp(30px,9vw,44px);color:var(--gold)}
 .camwrap{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4;height:min(50vh,110vw);justify-self:center}
 .pref{display:grid;gap:4px;justify-items:center;text-align:center}
-.pemo{font-size:88px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .pimg{height:26vh;width:min(100%,36vh);object-fit:contain;background:#0005;border-radius:14px;border:3px solid var(--gold)}
-#ps-vote .pref .pemo{font-size:56px}#ps-vote .pimg{height:16vh;width:min(100%,22vh)}#ps-vote .prompt{font-size:22px}
+#ps-vote .pimg{height:16vh;width:min(100%,22vh)}
 .camwrap video{width:100%;height:100%;object-fit:cover;display:block}
 .mirror{transform:scaleX(-1)}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;font-size:140px;color:#fff;text-shadow:0 4px 20px #000a}
@@ -200,8 +189,7 @@ details summary{cursor:pointer;font-weight:700}
 #player.fit .ps:not(.hide){flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 #player.fit .ptop .big{font-size:22px}#player.fit .ptimer{font-size:28px;line-height:1.1}
 #player.fit .pref{flex:none;gap:2px}#player.fit .pref .mute{font-size:14px;line-height:1.2}
-#player.fit .pimg{height:27vh;height:27dvh;width:100%}#player.fit .pemo{font-size:min(88px,14vh)}
-#player.fit .prompt{font-size:clamp(24px,7.5vw,38px)}
+#player.fit .pimg{height:27vh;height:27dvh;width:100%}
 #player.fit .camwrap,#player.fit .shot{flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto;align-self:stretch;background:#0005}
 #player.fit .camwrap video{position:absolute;inset:0;object-fit:contain}
 #player.fit .shot{object-fit:contain}
@@ -224,7 +212,7 @@ details summary{cursor:pointer;font-weight:700}
 
   <div id="ps-wait" class="ps">
     <h2 id="pWaitMsg">Bağlanıyor…</h2>
-    <p class="mute" id="pWaitHint">Tur başlayınca poz burada çıkacak ve kamera açılacak.</p>
+    <p class="mute" id="pWaitHint">Tur başlayınca fotoğraf burada çıkacak ve kamera açılacak.</p>
     <div id="aLobby" class="hide"></div>
     <ol id="pBoard1" class="board"></ol>
     <p class="score" id="pScore"></p>
@@ -292,19 +280,6 @@ const PREFIX='tgpoz-';
 /* Asıl yol oda sunucusu (Cloudflare, C:\Claude\Apps\oda-sunucu). PeerJS yalnızca ona ulaşılamazsa yedek; TURN yok. */
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const COLORS=['#ff5a4e','#ffd166','#4fd1a5','#5ab0ff','#c77dff','#ff8fc7','#a3e635','#ff9f43','#2dd4bf','#f472b6','#94a3b8','#fb7185'];
-/* Hepsi oturarak, selfie ile: surat + tek el */
-const POSES=[
-'Limon ısırmış','Hapşırmak üzere','Dişinde maydanoz olduğunu fark eden','Kahveden önceki sabah hali','Dondurma beynini dondurdu',
-'Çok acı biber yemiş','Hıçkırık tutmuş','Yalan söylerken yakalanmış','Sınavda kopya çeken','Gözlüksüz menü okuyan amca',
-'Bir sır fısıldıyor','Telefonda kötü haber alan','Spiker: "Son dakika!"','Rüzgârda kalmış muhabir','"Spoiler verme!" diyen',
-'Asker selamı','Korsan: tek göz kapalı, kanca el','Dedektif büyüteçle iz sürüyor','Gözlerinden lazer atan süper kahraman','Bıyığını buran kötü adam',
-'Pelerinine saklanan vampir','Uzaylıya el sallayan','Opera sanatçısı, en yüksek nota','Model gibi yandan bakış','Kameraya öpücük yollayan',
-'Masum surat: "Ben yapmadım"','Kaşını kaldıran şüpheci','Yüzünü avuçlayan (facepalm)','Gizlice pastaya parmak batıran','Kediyi "pisi pisi" diye çağıran',
-'"Peynir!" derken gözleri kapanan','Rapçi el işareti','Vay başıma gelenler teyzesi','Uykusuz 1 Ocak sabahı','Hediyeden çorap çıktı',
-'Saat 12’ye 10 saniye kala','Yeni yıl dileği tutan','Zara üfleyen oyuncu','Kaybedince kartlarını savuran oyuncu','Son kartı oynayan dahi',
-'Kuralı yanlış okuduğunu fark eden','Kazandığını belli etmemeye çalışan','Düşünen dahi: parmak çenede','Fotoğrafçıya şaşı bakan bebek','Hayalet görmüş gibi'
-];
-const EMOJIS=['🤨','😬','🥴','🤪','😱','🤔','🫣','🤫','🧐','😏','😤','🥺','🤯','😴','🤢','🤓','😎','🥸','😇','🤭','🫡','🤠','🙄','😳','😜','🤑','😈','🤥','🫠','😵‍💫','🤌','🤦','🙈','🤡','😮‍💨','🥶','🥵','🤤','😒','🫢'];
 /* yüklenen resimler tarayıcıda saklanır (IndexedDB) */
 const DB={db:null,
   open(){return new Promise(r=>{try{const q=indexedDB.open('pozver',3);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('img'))d.createObjectStore('img',{keyPath:'id'});if(!d.objectStoreNames.contains('kolaj'))d.createObjectStore('kolaj',{keyPath:'round'});if(!d.objectStoreNames.contains('ayar'))d.createObjectStore('ayar',{keyPath:'id'})};q.onsuccess=()=>{this.db=q.result;this.db.onversionchange=()=>this.db.close();r()};q.onerror=q.onblocked=()=>r()}catch(e){r()}})},
@@ -352,7 +327,7 @@ function hatAc(kod,rol,o){
 }
 let ADMIN=false; /* ekransız oyun: ana ekran mantığı bu telefonda çalışır, telefon arayüzü gösterilir */
 const H={drv:{id:'',name:'',msg:'',busy:false,at:0},dir:null,dirOk:false,dirBad:[],syncing:false,code:'',token:'',restored:false,idTry:0,noSave:DEMO,note:'',peer:null,players:new Map(),phase:'lobby',prompt:null,pub:null,deadline:0,photos:{},thumbs:{},votes:{},order:[],used:new Set(),imgDone:new Set(),imgN:0,imgOpen:false,round:0,last:null,busy:false,msg:'',lastLeft:null,images:[],setOpen:false,collages:[],collageNow:null};
-const SET=Object.assign({pose:30,vote:25,custom:'',onlyCustom:false,mText:true,mEmoji:true,mImg:true,nImg:0},store.get('pozSet',{}));
+const SET=(({pose=30,vote=25,nImg=0})=>({pose,vote,nImg}))(store.get('pozSet',null)||{});
 
 const closeSet=()=>{const d=$('sDet');if(d&&d.open)d.open=false};
 async function startHost(){
@@ -466,7 +441,7 @@ async function syncDrive(){
     v.msg=e.status===404?`Klasör bulunamadı. Link eksik kopyalanmış ya da klasörün paylaşımı kapalı olabilir. "Bağlantıyı kaldır"a basıp Drive'daki klasör linkini yeniden yapıştır. (Kullanılan kimlik: ${v.id})`:e.status==='tur'?'Bu link bir klasöre ait değil.':e.status===403?'Drive isteği reddetti. Biraz sonra "Yenile"ye bas.':'Drive\'a bağlanılamadı, daha önce inen resimler kullanılıyor.';
   }finally{v.busy=false;lobbyCtl()}
 }
-const lobbyCtl=()=>{if(H.phase==='lobby'&&!['sCustom','sDrive','nImg'].includes(document.activeElement?.id))renderCtl()};
+const lobbyCtl=()=>{if(H.phase==='lobby'&&!['sDrive','nImg'].includes(document.activeElement?.id))renderCtl()};
 function driveInfo(){
   const v=H.drv;
   if(!v.id)return `<label for="sDrive">Resimler için Google Drive klasör linki</label><div class="lrow"><input id="sDrive" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" style="text-transform:none;letter-spacing:0;text-align:left"><button id="cDrive">Bağla</button></div>${v.msg?`<p class="note">${esc(v.msg)}</p>`:''}`;
@@ -638,38 +613,33 @@ function maybeAdvance(){
     if(voters.length&&voters.every(p=>H.votes[p.id]))setTimeout(()=>{if(H.phase==='vote')finishVote()},800);
   }
 }
-const textPool=()=>{const mine=SET.custom.split('\n').map(s=>s.trim()).filter(Boolean);return (SET.onlyCustom&&mine.length?mine:[...POSES,...mine]).map(t=>({type:'text',text:t,key:'t:'+t}))};
 /* oyun seçilen sayıda fotoğrafla oynanır (SET.nImg, 0=hepsi). Yalnız oylaması biten tur sayılır, "Başka poz" ile geçilen sayılmaz. */
 const imgLeft=()=>H.images.filter(i=>!H.imgDone.has('i:'+i.id));
 const imgMax=()=>{const t=H.imgN+imgLeft().length;return SET.nImg?Math.min(SET.nImg,t):t};
-const imgOver=()=>SET.mImg&&H.imgN>0&&H.imgN>=imgMax();
-function pools(){
-  const out=[];
-  if(SET.mText)out.push(textPool());
-  if(SET.mEmoji)out.push(EMOJIS.map(e=>({type:'emoji',text:e,key:'e:'+e})));
-  if(SET.mImg&&imgLeft().length)out.push(imgLeft().map(i=>({type:'img',src:i.src,key:'i:'+i.id})));
-  const ok=out.filter(p=>p.length);return ok.length?ok:[textPool()];
-}
+const imgOver=()=>H.imgN>0&&H.imgN>=imgMax();
+/* oynanmamışlardan rastgele; "Başka poz" ile geçilenler (used) en sona kalır */
 function pickPose(){
-  const ps=pools(),list=ps[Math.floor(Math.random()*ps.length)],cur=H.prompt?.key;
-  let pool=list.filter(p=>!H.used.has(p.key)&&p.key!==cur);
-  if(!pool.length){for(const p of list)H.used.delete(p.key);pool=list.filter(p=>p.key!==cur);if(!pool.length)pool=list}
+  const left=imgLeft().map(i=>({src:i.src,key:'i:'+i.id})),cur=H.prompt?.key;
+  let pool=left.filter(p=>!H.used.has(p.key)&&p.key!==cur);
+  if(!pool.length){for(const p of left)H.used.delete(p.key);pool=left.filter(p=>p.key!==cur);if(!pool.length)pool=left}
   const p=pool[Math.floor(Math.random()*pool.length)];H.used.add(p.key);return p;
 }
 async function startPose(newRound=true){
-  if(H.busy)return;H.busy=true;unlockAudio();
-  if(newRound&&imgOver()){H.imgN=0;if(!imgLeft().length)H.imgDone.clear()} /* "Devam et": puanlar kalır, yeni fotoğraf seti */
+  if(H.busy)return;
+  if(!H.images.length){H.phase='lobby';H.setOpen=true;H.msg='Oynamak için önce ayarlardan fotoğraf ekle.';broadcast();renderHost();return}
+  H.busy=true;unlockAudio();
+  if(newRound&&imgOver())H.imgN=0;
+  if(!imgLeft().length)H.imgDone.clear(); /* "Devam et": puanlar kalır, yeni fotoğraf seti */
   const p=pickPose();
-  H.pub={type:p.type,text:p.text||'',key:p.key,img:p.type==='img'?await thumb(p.src,520):null};
+  H.pub={key:p.key,img:await thumb(p.src,520)};
   if(newRound)H.round++;
   H.phase='pose';H.prompt=p;H.photos={};H.votes={};H.thumbs={};H.order=[];H.msg='';H.note='';
   H.deadline=Date.now()+SET.pose*1000;H.busy=false;for(const p of H.players.values())p.yuk=false;saveGame();
-  if(H.pub.img)sendAll({t:'resim',m:roundImgs()});
+  sendAll({t:'resim',m:roundImgs()});
   broadcast();renderHost();beep(440,.15);beep(660,.2,.15);
 }
-const KICK={text:'Pozu ver!',emoji:'Bu emojiyi taklit et!',img:'Bunu taklit et!'};
-function refBig(){const p=H.prompt;if(!p)return'';if(p.type==='img')return `<img class="refimg" src="${esc(p.src)}" alt="">`;if(p.type==='emoji')return `<div class="emo">${esc(p.text)}</div>`;return `<h2 class="prompt">${esc(p.text)}</h2>`}
-function refCell(){const p=H.prompt;if(!p)return'';const inner=p.type==='img'?`<img src="${esc(p.src)}" alt="">`:p.type==='emoji'?`<div class="refcard emo-s">${esc(p.text)}</div>`:`<div class="refcard">${esc(p.text)}</div>`;return `<figure class="ref">${inner}<span class="num tag">Orijinal</span></figure>`}
+const refBig=()=>H.prompt?`<img class="refimg" src="${esc(H.prompt.src)}" alt="">`:'';
+const refCell=()=>H.prompt?`<figure class="ref"><img src="${esc(H.prompt.src)}" alt=""><span class="num tag">Orijinal</span></figure>`:'';
 function thumb(src,max=420){return new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.7))};im.onerror=()=>r(src);im.src=src})}
 async function startVote(){
   if(H.busy||H.phase!=='pose')return;H.busy=true;H.deadline=0;
@@ -689,7 +659,7 @@ function finishVote(){
   const ranked=[...H.order].sort((a,b)=>tally[b]-tally[a]);
   const top=tally[ranked[0]]||0;
   H.last={tally,ranked,top,winners:top>0?ranked.filter(id=>tally[id]===top):[]};
-  if(H.prompt.type==='img'&&!H.imgDone.has(H.prompt.key)){H.imgDone.add(H.prompt.key);H.imgN++}
+  if(!H.imgDone.has(H.prompt.key)){H.imgDone.add(H.prompt.key);H.imgN++}
   if(imgOver()){const pl=[...H.players.values()],mx=Math.max(0,...pl.map(p=>p.score));H.last.bitti=mx?`Oyun bitti! Birinci: ${pl.filter(p=>p.score===mx).map(p=>p.name).join(', ')} (${mx} puan)`:'Oyun bitti!'}
   H.phase='result';H.deadline=0;H.collageNow=null;saveGame();
   broadcast();renderHost();fanfare();
@@ -707,11 +677,6 @@ function finishVote(){
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 function rr(x,a,b,w,h,rad){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,rad);else x.rect(a,b,w,h)}
 function drawCover(x,im,a,b,w,h){const s=Math.max(w/im.width,h/im.height),sw=w/s,sh=h/s;x.drawImage(im,(im.width-sw)/2,(im.height-sh)*.35,sw,sh,a,b,w,h)}
-function wrapText(x,t,cx,cy,maxW,size){
-  let fs=size,lines;
-  for(;fs>18;fs-=4){x.font=`800 ${fs}px "Baloo 2",Nunito,sans-serif`;lines=[];let cur='';for(const w of t.split(' ')){const tr=cur?cur+' '+w:w;if(x.measureText(tr).width>maxW&&cur){lines.push(cur);cur=w}else cur=tr}lines.push(cur);if(lines.length*fs*1.1<maxW*1.1&&lines.every(l=>x.measureText(l).width<=maxW))break}
-  const lh=fs*1.1;lines.forEach((l,i)=>x.fillText(l,cx,cy+(i-(lines.length-1)/2)*lh));
-}
 async function makeCollage(){
   const L=H.last,p=H.prompt;if(!L||!p)return null;
   try{await document.fonts?.load('800 60px "Baloo 2"')}catch(e){}
@@ -725,7 +690,7 @@ async function makeCollage(){
   x.textBaseline='middle';x.textAlign='left';
   x.fillStyle='#ffd166';x.font='800 76px "Baloo 2",Nunito,sans-serif';x.fillText('Poz Ver!',g+8,80);
   x.textAlign='right';x.fillStyle='#fff6ec';x.font='800 52px "Baloo 2",Nunito,sans-serif';x.fillText('Tur '+H.round,W-g-8,80);
-  x.textAlign='left';x.fillStyle='#cdb6d3';x.font='700 34px Nunito,sans-serif';x.fillText(KICK[p.type],g+8,150);
+  x.textAlign='left';x.fillStyle='#cdb6d3';x.font='700 34px Nunito,sans-serif';x.fillText('Bunu taklit et!',g+8,150);
   /* halka sırası: üst satır, sağ sütun, alt satır, sol sütun */
   const ring=[];
   if(few)for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)ring.push([i,j]);
@@ -739,9 +704,7 @@ async function makeCollage(){
   /* orta: orijinal */
   const [ox,oy]=few?[g,top+g]:pos(1,1),ow=few?W-2*g:(k-2)*cw+(k-3)*g,oh=few?small:(k-2)*ch+(k-3)*g;
   x.save();rr(x,ox,oy,ow,oh,28);x.fillStyle='#3a1b45';x.fill();x.clip();
-  if(p.type==='img'){const im=await loadImg(p.src);if(im){const s=Math.min(ow/im.width,oh/im.height);x.drawImage(im,ox+(ow-im.width*s)/2,oy+(oh-im.height*s)/2,im.width*s,im.height*s)}}
-  else if(p.type==='emoji'){x.textAlign='center';x.font=`${Math.min(ow,oh)*.68}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;x.fillText(p.text,ox+ow/2,oy+oh/2)}
-  else{x.textAlign='center';x.fillStyle='#fff6ec';wrapText(x,p.text,ox+ow/2,oy+oh/2,ow-60,Math.min(110,ow/5))}
+  const im=await loadImg(p.src);if(im){const s=Math.min(ow/im.width,oh/im.height);x.drawImage(im,ox+(ow-im.width*s)/2,oy+(oh-im.height*s)/2,im.width*s,im.height*s)}
   x.restore();
   x.setLineDash([18,12]);x.lineWidth=6;x.strokeStyle='#ffd166';rr(x,ox+3,oy+3,ow-6,oh-6,26);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.font='800 30px "Baloo 2",Nunito,sans-serif';const tw=x.measureText('ORİJİNAL').width+40;
@@ -825,13 +788,13 @@ function renderHostMain(){
       <h2>Telefonunla okut, odaya katıl</h2>
       <p class="mute" style="font-size:20px">ya da şu adrese gir:</p>
       <p class="url">${esc(joinUrl())}</p>
-      <ol class="rules"><li>Ekranda bir poz, emoji ya da resim çıkar. Oturduğun yerden, suratın ve tek elinle taklit et, selfie çek, gönder.</li><li>Bütün pozlar ekrana gelince en iyisine oy ver. Kendine oy veremezsin.</li><li>Aldığın her oy 1 puan. Her turun kolajı herkesin telefonuna gelir.</li></ol>
+      <ol class="rules"><li>Ekranda bir fotoğraf çıkar. Oturduğun yerden, suratın ve tek elinle taklit et, selfie çek, gönder.</li><li>Bütün pozlar ekrana gelince en iyisine oy ver. Kendine oy veremezsin.</li><li>Aldığın her oy 1 puan. Her turun kolajı herkesin telefonuna gelir.</li></ol>
       ${[H.note,H.msg].filter(Boolean).map(t=>`<p class="note">${esc(t)}</p>`).join('')}
       ${on<2?`<p class="mute">Oylamanın anlamı olması için en az 2 kişi lazım. Şu an ${on} kişi bağlı.</p>`:`<p class="pcount">${on} kişi hazır</p>`}
     </div></div>`;
   }else if(H.phase==='pose'){
     const n=Object.keys(H.photos).length;
-    m.innerHTML=`<div class="pose"><p class="kicker">Tur ${H.round} · ${KICK[H.prompt.type]}</p>${refBig()}<p class="pcount">${n} / ${Math.max(on,n)} fotoğraf geldi</p></div>`;
+    m.innerHTML=`<div class="pose"><p class="kicker">Tur ${H.round} · Bunu taklit et!</p>${refBig()}<p class="pcount">${n} / ${Math.max(on,n)} fotoğraf geldi</p></div>`;
   }else if(H.phase==='vote'){
     const n=H.order.length+1,cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*2.37)))),rows=Math.ceil(n/cols);
     m.innerHTML=`<div class="vgrid" style="--cols:${cols};--ih:calc((100dvh - 230px) / ${rows} - ${rows>1?24:10}px)">${refCell()}${H.order.map((id,i)=>`<figure><img src="${esc(H.photos[id])}" alt="Poz ${i+1}"><span class="num">${i+1}</span></figure>`).join('')}</div>`;
@@ -848,28 +811,21 @@ function renderCtl(){
   const resetT=ADMIN?'Yeni oyun':'Yeni oyun (puanları sıfırla)';
   const fs=ADMIN?'':'<span class="sp"></span><button class="ghost" id="cFull">Tam ekran</button>';
   if(H.phase==='lobby'){
-    const nI=H.images.length,foto=SET.mImg&&nI?`<div class="foto"><span>Kaç fotoğrafla?</span><button class="ghost ${SET.nImg?'':'on'}" id="nAll">Hepsi (${nI})</button><input type="number" id="nImg" class="${SET.nImg?'on':''}" min="1" max="${nI}" inputmode="numeric" placeholder="Sayı yaz" aria-label="Fotoğraf sayısı" value="${SET.nImg||''}"></div>`:'';
-    c.innerHTML=`${foto}<button id="cStart">${imgOver()?'Devam et':H.round?'Yeni tur':'Turu başlat'}</button>
+    const nI=H.images.length,basla=()=>!nI?'Önce fotoğraf ekle':imgOver()?'Devam et':H.round?'Yeni tur':'Turu başlat',foto=nI?`<div class="foto"><span>Kaç fotoğrafla?</span><button class="ghost ${SET.nImg?'':'on'}" id="nAll">Hepsi (${nI})</button><input type="number" id="nImg" class="${SET.nImg?'on':''}" min="1" max="${nI}" inputmode="numeric" placeholder="Sayı yaz" aria-label="Fotoğraf sayısı" value="${SET.nImg||''}"></div>`:'';
+    c.innerHTML=`${foto}<button id="cStart">${basla()}</button>
     <details id="sDet" ${H.setOpen?'open':''}><summary>Ayarlar · ${H.images.length} resim</summary><div class="sets">
-      <div class="full modes">
-        <label><input type="checkbox" id="mText" ${SET.mText?'checked':''}> Yazılı pozlar</label>
-        <label><input type="checkbox" id="mEmoji" ${SET.mEmoji?'checked':''}> Emoji taklidi</label>
-        <label><input type="checkbox" id="mImg" ${SET.mImg?'checked':''}> Resim taklidi</label>
-      </div>
       ${DEMO?'':`<div class="full">${driveInfo()}</div><div class="full">${folderInfo()}</div>`}
       <div class="full"><label class="upl">Tek tek resim ekle (ya da resimleri pencereye sürükle)<input type="file" id="sImg" accept="image/*" multiple></label>
         ${nI?`<button class="ghost" id="cImgs" style="margin-top:8px">${H.imgOpen?'Resimleri gizle':`Resimleri göster (${nI}) · sürprizi bozar`}</button>`:''}
         ${H.imgOpen?`<div class="imgs">${H.images.map(i=>/^[fd]:/.test(i.id)?`<span class="ith" title="${esc(i.name||i.id.slice(2).replace(/:\d+:\d+$/,''))}"><img src="${esc(i.src)}" alt=""></span>`:`<button class="ith" data-id="${esc(i.id)}" title="Sil"><img src="${esc(i.src)}" alt=""><span>×</span></button>`).join('')}</div>`:''}</div>
       <label>Poz süresi<select id="sPose">${[20,30,45,60,90].map(v=>`<option value="${v}" ${v==SET.pose?'selected':''}>${v} sn</option>`).join('')}</select></label>
       <label>Oylama süresi<select id="sVote">${[15,25,40,60].map(v=>`<option value="${v}" ${v==SET.vote?'selected':''}>${v} sn</option>`).join('')}</select></label>
-      <label class="full">Kendi pozların (her satıra bir tane)<textarea id="sCustom" rows="4">${esc(SET.custom)}</textarea></label>
-      <label class="full" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sOnly" style="width:auto" ${SET.onlyCustom?'checked':''}> Sadece benim pozlarımı kullan</label>
       <button class="full" id="sDone">Tamam</button>
     </div></details>${H.round||H.players.size?`<button class="ghost" id="cReset">${resetT}</button>`:''}${fs}`;
     if($('cReset'))$('cReset').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok){newGame();return}b.dataset.ok=1;b.textContent=ADMIN?'Puanlar silinsin mi?':'Emin misin? Puanlar ve kolajlar silinir';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=resetT}},4000)};
     $('cStart').onclick=()=>startPose();
     if($('nAll')){
-      const isaret=()=>{$('nAll').classList.toggle('on',!SET.nImg);$('nImg').classList.toggle('on',!!SET.nImg);$('cStart').textContent=imgOver()?'Devam et':H.round?'Yeni tur':'Turu başlat'};
+      const isaret=()=>{$('nAll').classList.toggle('on',!SET.nImg);$('nImg').classList.toggle('on',!!SET.nImg);$('cStart').textContent=basla()};
       $('nAll').onclick=()=>{SET.nImg=0;$('nImg').value='';saveSet();isaret()};
       $('nImg').oninput=e=>{SET.nImg=Math.min(nI,Math.max(0,Math.floor(+e.target.value)||0));saveSet();isaret()};
       $('nImg').onchange=e=>{e.target.value=SET.nImg||''};
@@ -882,9 +838,6 @@ function renderCtl(){
     }
     $('sPose').onchange=e=>{SET.pose=+e.target.value;saveSet()};
     $('sVote').onchange=e=>{SET.vote=+e.target.value;saveSet()};
-    $('sCustom').oninput=e=>{SET.custom=e.target.value;saveSet()};
-    $('sOnly').onchange=e=>{SET.onlyCustom=e.target.checked;saveSet()};
-    for(const k of ['mText','mEmoji','mImg'])$(k).onchange=e=>{SET[k]=e.target.checked;saveSet();if(k==='mImg')renderCtl()};
     $('sDet').ontoggle=e=>{H.setOpen=e.target.open;if(!H.setOpen&&H.imgOpen){H.imgOpen=false;renderCtl()}}; /* resimler her açılışta gizli başlar */$('sDet').scrollTop=setTop;$('sDone').onclick=closeSet;
     $('sImg').onchange=e=>{addImages([...e.target.files]);e.target.value=''};
     if($('cImgs'))$('cImgs').onclick=()=>{H.imgOpen=!H.imgOpen;renderCtl()};
@@ -897,7 +850,7 @@ function renderCtl(){
     c.innerHTML=`<button id="cEnd" ${ADMIN?'class="ghost"':''}>Oylamayı bitir</button>${fs}`;
     $('cEnd').onclick=finishVote;
   }else{
-    c.innerHTML=`<button id="cNext">${H.last?.bitti?'Devam et':SET.mImg&&H.imgN?`Sonraki tur · fotoğraf ${H.imgN}/${imgMax()}`:'Sonraki tur'}</button>${ADMIN?'':`<button class="ghost" id="cSave" ${H.collageNow?'':'disabled'}>${H.collageNow?'Tur kolajını indir':'Kolaj hazırlanıyor…'}</button>`}${H.collages.length>1?`<button class="ghost" id="cZip">Tüm kolajlar (${H.collages.length})</button>`:''}<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
+    c.innerHTML=`<button id="cNext">${H.last?.bitti?'Devam et':H.imgN?`Sonraki tur · fotoğraf ${H.imgN}/${imgMax()}`:'Sonraki tur'}</button>${ADMIN?'':`<button class="ghost" id="cSave" ${H.collageNow?'':'disabled'}>${H.collageNow?'Tur kolajını indir':'Kolaj hazırlanıyor…'}</button>`}${H.collages.length>1?`<button class="ghost" id="cZip">Tüm kolajlar (${H.collages.length})</button>`:''}<button class="ghost" id="cLobby">Lobi / ayarlar</button>${fs}`;
     $('cNext').onclick=()=>startPose();
     $('cLobby').onclick=()=>{H.phase='lobby';H.msg='';broadcast();renderHost()};
     if($('cSave'))$('cSave').onclick=()=>{if(H.collageNow)dl(H.collageNow,`poz-ver-tur${H.round}.jpg`)};
@@ -1046,9 +999,8 @@ function onPlayerData(d){
 }
 function refP(p){
   if(!p)return'';
-  if(p.type==='emoji')return `<span class="mute">Bu emojiyi taklit et</span><div class="pemo">${esc(p.text)}</div>`;
-  if(p.type==='img'&&safeImg(p.img))return `<span class="mute">Bunu taklit et</span><img class="pimg" src="${esc(p.img)}" alt="">`;
-  return `<h2 class="prompt">${esc(p.text)}</h2>`;
+  if(safeImg(p.img))return `<span class="mute">Bunu taklit et</span><img class="pimg" src="${esc(p.img)}" alt="">`;
+  return '';
 }
 function renderPlayer(){
   const s=P.s;if(!s)return;

@@ -63,27 +63,28 @@ function fit(){const st=$('dStage'),k=Math.min(innerWidth/1280,(innerHeight-st.g
 addEventListener('resize',fit);fit();
 const tab=t=>{document.body.classList.toggle('tv',t==='tv');document.body.classList.toggle('ph',t==='ph');$('tTv').classList.toggle('on',t==='tv');$('tPh').classList.toggle('on',t==='ph');unlockAudio()};
 $('tTv').onclick=()=>tab('tv');$('tPh').onclick=()=>tab('ph');
-function doodle(pr,name){
+const YUZ=['🤨','😬','🥴','🤪','😱','🤔','🫣','🧐','😏','🥺','🤯','🤓','😎','😇','🤠','🙄','😜','🤑','🥶','😒'];
+function doodle(yuz,name,alt='örnek fotoğraf'){
   const c=document.createElement('canvas');c.width=480;c.height=640;const x=c.getContext('2d');
   x.fillStyle=`hsl(${Math.floor(Math.random()*360)} 55% 50%)`;x.fillRect(0,0,480,640);
   x.textAlign='center';x.textBaseline='middle';
-  const face=pr&&pr.type==='emoji'?pr.text:EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  const face=yuz||YUZ[Math.floor(Math.random()*YUZ.length)];
   x.font='260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.fillText(face,240,290);
   x.fillStyle='#fff';x.font='bold 40px Nunito,sans-serif';x.fillText(name,240,540);
-  x.font='24px Nunito,sans-serif';x.fillText('örnek fotoğraf',240,590);
+  x.font='24px Nunito,sans-serif';x.fillText(alt,240,590);
   return c.toDataURL('image/jpeg',.8);
 }
-$('pDemo').onclick=()=>{P.shot=doodle(P.s&&P.s.prompt,P.name);P.forceCam=true;renderPlayer()};
+$('pDemo').onclick=()=>{P.shot=doodle('',P.name);P.forceCam=true;renderPlayer()};
 function bot(name){
   const p=new Peer();let done=null,voted=null;
   p.on('open',()=>{const c=p.connect(PREFIX+H.code);
     c.on('open',()=>c.send({t:'join',id:'bot-'+name,name}));
     c.on('data',d=>{if(!d||d.t!=='state')return;
-      if(d.phase==='pose'&&d.prompt){const k=d.prompt.key+'|'+d.round;if(done!==k){done=k;setTimeout(()=>{if(done===k)c.send({t:'photo',img:doodle(d.prompt,name)})},3000+Math.random()*8000)}}
+      if(d.phase==='pose'&&d.prompt){const k=d.prompt.key+'|'+d.round;if(done!==k){done=k;setTimeout(()=>{if(done===k)c.send({t:'photo',img:doodle('',name)})},3000+Math.random()*8000)}}
       if(d.phase==='vote'&&!d.voted&&voted!==d.round){voted=d.round;setTimeout(()=>{const o=d.options||[];if(o.length)c.send({t:'vote',target:o[Math.floor(Math.random()*o.length)].id})},2500+Math.random()*6000)}
     })});
 }
-startHost();
+startHost().then(()=>{H.images=YUZ.slice(0,10).map((y,i)=>({id:'demo'+i,src:doodle(y,'Örnek '+(i+1),'taklit edilecek')}));renderCtl()});
 const w=setInterval(()=>{if(H.peer&&H.peer.open){clearInterval(w);startPlayer(H.code);['Ayşe','Mert','Deniz','Ece','Can','Selin','Emre','Zeynep','Kaan','Elif','Onur','Derya','Barış','İpek'].forEach((n,i)=>setTimeout(()=>bot(n),600+i*150))}},100);
 '''
 s=s[:a]+glue+s[b:]
